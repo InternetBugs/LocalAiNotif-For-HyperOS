@@ -13,6 +13,11 @@ public final class Config {
     public static final String KEY_MODEL_PATH = "model_path";
     public static final String DEFAULT_MODEL_PATH =
             "/data/user/0/io.github.internetbugs.localainotif/files/models/qwen3.5-0.8b-mnn";
+    public static final String KEY_INFERENCE_BACKEND = "inference_backend";
+    public static final String INFERENCE_BACKEND_MIMO = "mimo";
+    public static final String INFERENCE_BACKEND_MNN = "mnn";
+    // Existing installations keep their original MNN model until the user explicitly opts in.
+    public static final String DEFAULT_INFERENCE_BACKEND = INFERENCE_BACKEND_MNN;
     public static final String KEY_CLASSIFY_ENABLED = "classify_enabled";
     public static final boolean DEFAULT_CLASSIFY_ENABLED = true;
     public static final String KEY_PRIORITY_ENABLED = "priority_enabled";
@@ -81,6 +86,14 @@ public final class Config {
     static final String ACTION_ENGINE_STATE_CHANGED = "io.github.internetbugs.localainotif.ENGINE_STATE_CHANGED";
 
     public static final int DEFAULT_MIN_LENGTH = 15;
+
+    static String sanitizeInferenceBackend(String raw) {
+        return isMimoBackend(raw) ? INFERENCE_BACKEND_MIMO : DEFAULT_INFERENCE_BACKEND;
+    }
+
+    static boolean isMimoBackend(String raw) {
+        return INFERENCE_BACKEND_MIMO.equals(raw);
+    }
 
     static String sanitizeGlowStyle(String raw) {
         return GLOW_STYLE_NEBULA.equals(raw) ? GLOW_STYLE_NEBULA : GLOW_STYLE_XIAOAI;

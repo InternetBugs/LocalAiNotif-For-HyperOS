@@ -50,7 +50,8 @@ public final class AboutActivity extends Activity {
     private static final String LICENSE_URL = REPO_URL + "/blob/main/LICENSE";
     private static final String DEVELOPER_NAME = "酥鱼 (InternetBugs)";
     private static final String SCOPE_LIST_DISPLAY =
-            "system、com.android.systemui、com.miui.notification、com.android.settings、io.github.internetbugs.localainotif";
+            "system、com.android.systemui、com.miui.notification、com.android.settings、io.github.internetbugs.localainotif"
+                    + "、com.xiaomi.aiservice（使用 MiMo 时）";
     private static final long HOOK_PROBE_TIMEOUT_MS = 750L;
 
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
@@ -451,7 +452,9 @@ public final class AboutActivity extends Activity {
             } catch (RuntimeException ignored) {
             }
             Bundle finalConfig = config;
-            ModelCatalog.ActiveSize size = ModelCatalog.ActiveSize.read(config);
+            ModelCatalog.ActiveSize size = config != null
+                    && Config.isMimoBackend(config.getString(Config.KEY_INFERENCE_BACKEND))
+                    ? null : ModelCatalog.ActiveSize.read(config);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (finalConfig != null) {
@@ -560,6 +563,18 @@ public final class AboutActivity extends Activity {
 
     private void renderModelStatus() {
         if (mModelStatusRow == null) return;
+        if (mLastConfig != null
+                && Config.isMimoBackend(mLastConfig.getString(Config.KEY_INFERENCE_BACKEND))) {
+            boolean ready = mLastConfig.getBoolean(Config.KEY_MODEL_READY);
+            mModelStatusRow.statusDot.setVisibility(View.VISIBLE);
+            mModelStatusRow.statusDot.setColor(ready ? mPalette.statusReady : mPalette.statusWarn);
+            mModelStatusRow.value.setVisibility(View.VISIBLE);
+            mModelStatusRow.value.setTextColor(ready ? mPalette.textSecondary : mPalette.statusWarn);
+            mModelStatusRow.value.setText("系统 MiMo");
+            mModelStatusRow.summary.setVisibility(View.VISIBLE);
+            mModelStatusRow.summary.setText(ready ? "系统服务已连接" : "正在等待系统服务连接");
+            return;
+        }
         String modelPath = mLastConfig != null
                 ? mLastConfig.getString(Config.KEY_MODEL_PATH, Config.DEFAULT_MODEL_PATH)
                 : Config.DEFAULT_MODEL_PATH;

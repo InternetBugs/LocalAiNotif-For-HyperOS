@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="mimo_broker.db" />
+        <exclude domain="database" path="mimo_broker.db-wal" />
+        <exclude domain="database" path="mimo_broker.db-shm" />
+        <exclude domain="database" path="mimo_broker.db-journal" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="mimo_broker.db" />
+        <exclude domain="database" path="mimo_broker.db-wal" />
+        <exclude domain="database" path="mimo_broker.db-shm" />
+        <exclude domain="database" path="mimo_broker.db-journal" />
+    </device-transfer>
+</data-extraction-rules>

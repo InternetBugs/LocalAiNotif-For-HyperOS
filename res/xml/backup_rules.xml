@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Keep the notification broker and its SQLite sidecars out of backups. -->
+    <exclude domain="database" path="mimo_broker.db" />
+    <exclude domain="database" path="mimo_broker.db-wal" />
+    <exclude domain="database" path="mimo_broker.db-shm" />
+    <exclude domain="database" path="mimo_broker.db-journal" />
+</full-backup-content>

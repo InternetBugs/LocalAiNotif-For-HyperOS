@@ -9,6 +9,7 @@ import android.util.Log;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.UUID;
 
 import io.github.libxposed.api.XposedModule;
 
@@ -47,6 +48,8 @@ public final class ModuleMain extends XposedModule {
             SettingsEntryHook.install(this, param.getDefaultClassLoader());
         } else if ("io.github.internetbugs.localainotif".equals(pkg)) {
             hookSelfStatus(param.getDefaultClassLoader());
+        } else if (MiMoProtocol.AI_SERVICE_PACKAGE.equals(pkg)) {
+            MiMoWorker.install(param.getDefaultClassLoader());
         }
     }
 
@@ -214,9 +217,17 @@ public final class ModuleMain extends XposedModule {
     static Bundle callProvider(Context ctx, String method, Bundle input) {
         if (ctx == null) return null;
         Uri uri = Uri.parse("content://" + Config.AUTHORITY);
+        Bundle request = input;
+        if (usesStableMiMoRequestId(method)) {
+            String supplied = request == null ? null : request.getString(MiMoProtocol.KEY_CLIENT_REQUEST_ID);
+            if (!MiMoProtocol.validClientId(supplied)) {
+                request = request == null ? new Bundle() : new Bundle(request);
+                request.putString(MiMoProtocol.KEY_CLIENT_REQUEST_ID, UUID.randomUUID().toString());
+            }
+        }
         for (int attempt = 0; attempt <= PROVIDER_RETRY_DELAYS_MS.length; attempt++) {
             try {
-                Bundle reply = ctx.getContentResolver().call(uri, method, null, input);
+                Bundle reply = ctx.getContentResolver().call(uri, method, null, request);
                 if (reply != null) return reply;
                 if (attempt < PROVIDER_RETRY_DELAYS_MS.length) {
                     Log.w(TAG, "Provider call '" + method + "' returned null (attempt "
@@ -241,6 +252,11 @@ public final class ModuleMain extends XposedModule {
         }
         Log.w(TAG, "Provider call '" + method + "' returned null after all retries");
         return null;
+    }
+
+    private static boolean usesStableMiMoRequestId(String method) {
+        return "summarize".equals(method) || "summarize_group".equals(method)
+                || "classify".equals(method) || NotificationRecap.METHOD.equals(method);
     }
 
     static Field findField(Class<?> cls, String name) {

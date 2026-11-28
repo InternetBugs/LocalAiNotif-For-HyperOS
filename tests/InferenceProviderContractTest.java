@@ -1,0 +1,48 @@
+package io.github.internetbugs.localainotif;
+
+/** Pure-JVM regression tests for summary/recap guardrails that do not call Android APIs. */
+public final class InferenceProviderContractTest {
+    private static int assertions;
+
+    private static void require(String name, boolean condition) {
+        assertions++;
+        if (!condition) throw new AssertionError(name);
+        System.out.println("PASS " + name);
+    }
+
+    public static void main(String[] args) {
+        require("existing installs keep MNN as the default",
+                Config.INFERENCE_BACKEND_MNN.equals(Config.DEFAULT_INFERENCE_BACKEND)
+                        && Config.INFERENCE_BACKEND_MNN.equals(Config.sanitizeInferenceBackend(null))
+                        && Config.INFERENCE_BACKEND_MNN.equals(Config.sanitizeInferenceBackend("unknown")));
+        require("the MiMo selection is explicit",
+                Config.isMimoBackend(Config.INFERENCE_BACKEND_MIMO)
+                        && !Config.isMimoBackend(Config.INFERENCE_BACKEND_MNN));
+        String title = "登录验证更新";
+        String body = "旧验证码123456已失效，新验证码839201，10分钟内有效，请使用新验证码完成登录。";
+        require("latest verification code is accepted",
+                "新验证码839201，10分钟内有效。".equals(
+                        InferenceProvider.finalizeRecap("新验证码839201，10分钟内有效。", title, body)));
+        require("obsolete code cannot replace the active code",
+                InferenceProvider.finalizeRecap("旧验证码123456已失效。", title, body).isEmpty());
+        require("mutated active code is rejected",
+                InferenceProvider.finalizeRecap("新验证码839202，10分钟内有效。", title, body).isEmpty());
+
+        String activeOnly = "登录验证码483921，5分钟内有效，请勿泄露。";
+        require("active-only source still requires its code",
+                InferenceProvider.finalizeRecap("验证码5分钟内有效。", "登录验证码", activeOnly).isEmpty());
+        require("active-only code remains accepted",
+                !InferenceProvider.finalizeRecap("验证码483921，5分钟内有效。", "登录验证码", activeOnly)
+                        .isEmpty());
+
+        String overflowing = "演练项目进度：登录界面走查、测试图标微调、离线接口联调、低速网络自测、周五内部演示。";
+        String clipped = InferenceProvider.clipNatural(overflowing, 62);
+        require("recap clipping uses the ideographic list delimiter",
+                InferenceProvider.displayUnits(overflowing) > 62
+                        && InferenceProvider.displayUnits(clipped) <= 62
+                        && !clipped.endsWith("…")
+                        && !InferenceProvider.finalizeRecap(clipped, "测试项目", overflowing).isEmpty());
+
+        System.out.println("OK assertions=" + assertions);
+    }
+}

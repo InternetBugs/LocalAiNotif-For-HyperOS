@@ -57,6 +57,7 @@ public final class MainActivity extends Activity implements ModelDownloadManager
     private HyperSettingsUi.SwitchRowParts mReduceIconsRow;
     private HyperSettingsUi.SwitchRowParts mReduceSoundsRow;
     private HyperSettingsUi.NavRowParts mReduceTileRow;
+    private HyperSettingsUi.NavRowParts mBackendRow;
     private HyperSettingsUi.NavRowParts mModelRow;
     private HyperSettingsUi.SwitchRowParts mAlwaysLoadRow;
     private HyperSettingsUi.NavRowParts mGlowStyleRow;
@@ -67,9 +68,11 @@ public final class MainActivity extends Activity implements ModelDownloadManager
     private boolean mRecapMinLengthBusy;
     private boolean mPriorityBusy;
     private boolean mReduceBusy;
+    private boolean mBackendBusy;
     private boolean mAlwaysLoadBusy;
     private boolean mGlowStyleBusy;
     private int mRecapMinLength = Config.DEFAULT_RECAP_MIN_LENGTH;
+    private String mInferenceBackend = Config.DEFAULT_INFERENCE_BACKEND;
     private String mGlowStyle = Config.DEFAULT_GLOW_STYLE;
     private boolean mEngineReceiverRegistered;
     private boolean mReduceReceiverRegistered;
@@ -138,6 +141,10 @@ public final class MainActivity extends Activity implements ModelDownloadManager
                 ? Config.sanitizeRecapMinLength(
                         savedInstanceState.getInt(STATE_RECAP_MIN_LENGTH, Config.DEFAULT_RECAP_MIN_LENGTH))
                 : Config.DEFAULT_RECAP_MIN_LENGTH;
+        mInferenceBackend = savedInstanceState != null
+                ? Config.sanitizeInferenceBackend(savedInstanceState.getString(
+                        Config.KEY_INFERENCE_BACKEND, Config.DEFAULT_INFERENCE_BACKEND))
+                : Config.DEFAULT_INFERENCE_BACKEND;
         mGlowStyle = savedInstanceState != null
                 ? Config.sanitizeGlowStyle(savedInstanceState.getString(STATE_GLOW_STYLE, Config.DEFAULT_GLOW_STYLE))
                 : Config.DEFAULT_GLOW_STYLE;
@@ -256,6 +263,7 @@ public final class MainActivity extends Activity implements ModelDownloadManager
         if (mAlwaysLoadRow != null) {
             outState.putBoolean(STATE_ALWAYS_LOAD_MODEL, mAlwaysLoadRow.toggle.isChecked());
         }
+        outState.putString(Config.KEY_INFERENCE_BACKEND, mInferenceBackend);
         outState.putBoolean(Config.KEY_REDUCE_FILTER_ICONS, mReduceIconsRow.toggle.isChecked());
         outState.putBoolean(Config.KEY_REDUCE_NORMAL_SOUNDS, mReduceSoundsRow.toggle.isChecked());
         outState.putString(STATE_GLOW_STYLE, mGlowStyle);
@@ -465,6 +473,19 @@ public final class MainActivity extends Activity implements ModelDownloadManager
         // 4. Section: 本地模型
         content.addView(HyperSettingsUi.createSmallTitle(this, mPalette, "本地模型", 20));
         LinearLayout modelCard = HyperSettingsUi.createGroupCard(this, mPalette, 0);
+        mBackendRow = HyperSettingsUi.createNavRow(
+                this,
+                mPalette,
+                "推理后端",
+                "每次请求都使用所选的本地模型。",
+                inferenceBackendLabel(mInferenceBackend),
+                false,
+                true,
+                false);
+        mBackendRow.row.setOnClickListener(v -> showInferenceBackendDialog());
+        modelCard.addView(mBackendRow.row);
+        modelCard.addView(HyperSettingsUi.createInsetDivider(this, mPalette));
+
         mModelRow = HyperSettingsUi.createNavRow(
                 this,
                 mPalette,
@@ -472,10 +493,8 @@ public final class MainActivity extends Activity implements ModelDownloadManager
                 "正在检测本地模型状态…",
                 "检查中",
                 true,
-                true,
+                false,
                 false);
-        mModelRow.row.setOnClickListener(v ->
-                startActivity(new Intent(this, ModelDownloadActivity.class)));
         modelCard.addView(mModelRow.row);
         modelCard.addView(HyperSettingsUi.createInsetDivider(this, mPalette));
 
@@ -490,7 +509,7 @@ public final class MainActivity extends Activity implements ModelDownloadManager
                 false,
                 true);
         mAlwaysLoadRow.row.setOnClickListener(view -> {
-            if (mAlwaysLoadBusy) return;
+            if (mAlwaysLoadBusy || mBackendBusy || Config.isMimoBackend(mInferenceBackend)) return;
             boolean target = !mAlwaysLoadRow.toggle.isChecked();
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             setAlwaysLoadVisual(target, true);
@@ -536,6 +555,7 @@ public final class MainActivity extends Activity implements ModelDownloadManager
                 "请在 LSPosed 中启用本模块并重启设备。所有通知识别与摘要均在本地完成，不上传任何数据。"));
 
         applySummaryDependentAlpha(initialSummary);
+        setInferenceBackendVisual(mInferenceBackend);
         setGlowStyleVisual(mGlowStyle, false);
         return shell.root;
     }
@@ -721,7 +741,9 @@ public final class MainActivity extends Activity implements ModelDownloadManager
         if (mReduceRow == null) return;
         boolean modelReady = mLastConfig != null && mLastConfig.getBoolean(Config.KEY_MODEL_READY);
         if (!modelReady) {
-            mReduceRow.summary.setText("使用系统勿扰规则。下载模型后可智能放行重要通知。");
+            mReduceRow.summary.setText(Config.isMimoBackend(mInferenceBackend)
+                    ? "使用系统勿扰规则。系统 MiMo 就绪后可智能放行重要通知。"
+                    : "使用系统勿扰规则。下载模型后可智能放行重要通知。");
         } else {
             mReduceRow.summary.setText("开启系统勿扰，由 AI 放行重要通知。");
         }
@@ -759,6 +781,73 @@ public final class MainActivity extends Activity implements ModelDownloadManager
             mAlwaysLoadRow.toggle.setChecked(enabled, animate);
         }
         renderAlwaysLoadSubtitle(enabled);
+    }
+
+    private void showInferenceBackendDialog() {
+        if (mBackendBusy) return;
+        int selected = Config.isMimoBackend(mInferenceBackend) ? 0 : 1;
+        List<HyperSettingsUi.ChoiceItem> items = Arrays.asList(
+                new HyperSettingsUi.ChoiceItem(
+                        "小米 MiMo（系统模型）",
+                        "使用 HyperOS 已安装的离线模型，无需下载 MNN 模型"),
+                new HyperSettingsUi.ChoiceItem(
+                        "MNN 本地模型",
+                        "使用模块私有目录中下载的本地模型")
+        );
+        HyperSettingsUi.showChoiceDialog(this, mPalette, "推理后端", items, selected, index -> {
+            String target = index == 0
+                    ? Config.INFERENCE_BACKEND_MIMO : Config.INFERENCE_BACKEND_MNN;
+            if (target.equals(mInferenceBackend)) return;
+            String previous = mInferenceBackend;
+            setInferenceBackendVisual(target);
+            saveInferenceBackend(target, previous);
+        });
+    }
+
+    private void setInferenceBackendVisual(String backend) {
+        mInferenceBackend = Config.sanitizeInferenceBackend(backend);
+        if (mBackendRow != null) {
+            mBackendRow.value.setText(inferenceBackendLabel(mInferenceBackend));
+            mBackendRow.value.setVisibility(View.VISIBLE);
+        }
+        renderModelEntry();
+        renderAlwaysLoadSubtitle(mAlwaysLoadRow != null && mAlwaysLoadRow.toggle.isChecked());
+        renderReduceSubtitle();
+    }
+
+    private static String inferenceBackendLabel(String backend) {
+        return Config.isMimoBackend(backend)
+                ? "小米 MiMo（系统模型）" : "MNN 本地模型";
+    }
+
+    private void saveInferenceBackend(String target, String previous) {
+        mBackendBusy = true;
+        if (mBackendRow != null) mBackendRow.row.setClickable(false);
+        renderAlwaysLoadSubtitle(mAlwaysLoadRow != null && mAlwaysLoadRow.toggle.isChecked());
+        OPTION_IO.execute(() -> {
+            Bundle result = null;
+            try {
+                Bundle input = new Bundle();
+                input.putString(Config.KEY_INFERENCE_BACKEND, target);
+                result = getContentResolver().call(PROVIDER, Config.METHOD_SET_CONFIG, null, input);
+                if (result != null && !"0".equals(result.getString("status"))) {
+                    result = null;
+                }
+            } catch (RuntimeException ignored) {
+            }
+            Bundle finalResult = result;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                mBackendBusy = false;
+                if (mBackendRow != null) mBackendRow.row.setClickable(true);
+                if (finalResult != null) {
+                    applyConfigBundle(finalResult, true);
+                } else {
+                    setInferenceBackendVisual(previous);
+                    Toast.makeText(this, "无法保存推理后端设置", Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     private void showGlowStyleDialog() {
@@ -847,7 +936,9 @@ public final class MainActivity extends Activity implements ModelDownloadManager
             } catch (RuntimeException ignored) {
             }
             Bundle result = config;
-            ModelCatalog.ActiveSize size = ModelCatalog.ActiveSize.read(result);
+            ModelCatalog.ActiveSize size = result != null
+                    && Config.isMimoBackend(result.getString(Config.KEY_INFERENCE_BACKEND))
+                    ? null : ModelCatalog.ActiveSize.read(result);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (result != null) {
@@ -1074,6 +1165,10 @@ public final class MainActivity extends Activity implements ModelDownloadManager
 
     private void applyConfigBundle(Bundle config, boolean animate) {
         mLastConfig = config;
+        if (!mBackendBusy) {
+            setInferenceBackendVisual(config.getString(
+                    Config.KEY_INFERENCE_BACKEND, mInferenceBackend));
+        }
         if (mPromotionRow != null && mPromotionRow.row.isClickable()) {
             boolean enabled = config.getBoolean(Config.KEY_PROMOTION_FILTER, Config.DEFAULT_PROMOTION_FILTER);
             setPromotionVisual(enabled, animate);
@@ -1131,6 +1226,13 @@ public final class MainActivity extends Activity implements ModelDownloadManager
 
     private void renderAlwaysLoadSubtitle(boolean alwaysLoad) {
         if (mAlwaysLoadRow == null) return;
+        boolean mimo = Config.isMimoBackend(mInferenceBackend);
+        mAlwaysLoadRow.row.setClickable(!mimo && !mAlwaysLoadBusy && !mBackendBusy);
+        mAlwaysLoadRow.row.setAlpha(mimo ? 0.62f : 1.0f);
+        if (mimo) {
+            mAlwaysLoadRow.summary.setText("系统 MiMo 由 HyperOS 管理，无需模块保持模型常驻。");
+            return;
+        }
         boolean modelReady = mLastConfig != null && mLastConfig.getBoolean(Config.KEY_MODEL_READY);
         boolean engineLoaded = mLastConfig != null
                 && mLastConfig.getBoolean(Config.KEY_ENGINE_LOADED, false);
@@ -1182,6 +1284,32 @@ public final class MainActivity extends Activity implements ModelDownloadManager
 
     private void renderModelEntry() {
         if (mModelRow == null) return;
+        if (Config.isMimoBackend(mInferenceBackend)) {
+            boolean ready = mLastConfig != null
+                    && mLastConfig.getBoolean(Config.KEY_MODEL_READY, false);
+            mModelRow.row.setOnClickListener(null);
+            mModelRow.row.setClickable(false);
+            mModelRow.row.setFocusable(false);
+            mModelRow.chevron.setVisibility(View.GONE);
+            mModelRow.title.setText("模型状态");
+            mModelRow.statusDot.setVisibility(View.VISIBLE);
+            mModelRow.statusDot.setColor(ready ? mPalette.statusReady : mPalette.statusWarn);
+            mModelRow.value.setVisibility(View.VISIBLE);
+            mModelRow.value.setTextColor(ready ? mPalette.textSecondary : mPalette.accent);
+            mModelRow.value.setText(ready ? "可用" : "待连接");
+            mModelRow.summary.setVisibility(View.VISIBLE);
+            mModelRow.summary.setText(ready
+                    ? "使用 HyperOS 内置小米 MiMo，无需下载模型。"
+                    : "正在等待系统 MiMo 服务就绪，无需下载 MNN 模型。");
+            return;
+        }
+
+        mModelRow.row.setOnClickListener(v ->
+                startActivity(new Intent(this, ModelDownloadActivity.class)));
+        mModelRow.row.setClickable(true);
+        mModelRow.row.setFocusable(true);
+        mModelRow.chevron.setVisibility(View.VISIBLE);
+        mModelRow.title.setText("端侧模型");
         ModelDownloadManager.Snapshot activeDl = mDownloadManager != null
                 ? mDownloadManager.getActiveSnapshot()
                 : null;

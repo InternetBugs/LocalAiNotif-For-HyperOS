@@ -115,7 +115,7 @@
    - `LocalAiNotif-v<version>.apk`（**Release**）：关闭应用调试，推荐日常使用。
    - `LocalAiNotif-v<version>-debug.apk`（**Debug**）：开启调试模式，适合排查问题或通过已授权的 ADB 使用 `run-as`。
    - 两个包功能、包名和正式签名完全一致，任选其一安装即可。
-2. 打开 **LSPosed 管理器**，启用 **端侧AI通知总结 For HyperOS（LocalAiNotif For HyperOS）**，确认以下 **5 个静态作用域**（见 [scope.list](META-INF/xposed/scope.list)）已勾选：
+2. 打开 **LSPosed 管理器**，启用 **端侧AI通知总结 For HyperOS（LocalAiNotif For HyperOS）**，确认以下原有作用域已勾选（见 [scope.list](META-INF/xposed/scope.list)）：
    - **系统框架** (`system`)
    - **系统界面** (`com.android.systemui`)
    - **通知管理 / 通知中心** (`com.miui.notification`)
@@ -123,7 +123,17 @@
    - **端侧AI通知总结 For HyperOS** (`io.github.internetbugs.localainotif`，用于「关于」页读取框架信息与激活状态)
 3. **软重启或重启手机**使 Hook 生效（更新版本后若涉及系统 Hook 变更，软重启一次即可）。
 
-### 第二步：下载或导入本地模型
+### 第二步：选择本地推理后端
+
+「本地模型 › 推理后端」默认是 **MNN**，原有模型与设置会保留。兼容设备也可以改选 **小米 MiMo（系统模型）**：
+
+1. 确认 HyperOS 已安装端侧 MiMo，未安装时请使用系统自己的模型管理功能。
+2. 在 LSPosed 中另外勾选 **小米 AIService**（`com.xiaomi.aiservice`）并使作用域生效。只用 MNN 不需要勾选它。
+3. 选择 MiMo 后等待「模型状态」显示可用。不需要从本模块下载 MNN 模型，也不必打开小爱界面。如果模型不可用或没有生成结果，模块保留原通知，不会换用另一模型或云服务重试。
+
+MiMo 集成的开发版已在小米 18 Fold（HyperOS 4 / Android 17）验证分组摘要和单条概括写回；其他机型或 ROM 版本暂未验证。
+
+#### 使用 MNN：下载或导入本地模型
 1. 打开 **端侧AI通知总结 For HyperOS**，进入「本地模型 › 端侧模型」。
 2. 选择下载源（国内网络推荐默认的**魔搭社区 ModelScope** 或 **HF-Mirror**）。
 3. 下载预设模型 **Qwen3.5-0.8B（推荐）** 或 **Qwen3.5-2B** 并设为当前模型；也可以直接导入手机本地已有的 MNN-LLM 模型目录。
@@ -168,9 +178,9 @@ APK 已内置 `libs/hexagon/` 中的一份 Android FastRPC 接口库与各架构
 
 ## 隐私与安全
 
-- **100% 本地离线推理**：所有通知分类、折叠组摘要与单条概括均通过内置 MNN-LLM 引擎在设备本地完成，通知原文绝不离开本机。
-- **极简按需联网**：仅在你手动下载预设模型时访问所选模型仓库（ModelScope / HF-Mirror / Hugging Face），以及手动点击「检查更新 / 下载更新」时访问 GitHub；通知处理链路全程零联网。
-- **进程与权限隔离**：模型权重与推理引擎隔离在独立 `:inference` 进程，系统核心进程 `system_server` 仅做轻量调度；`InferenceProvider` 按调用方 UID 严格校验推理与写配置权限。
+- **本地离线推理**：MNN 在模块的 `:inference` 进程运行；MiMo 选项调用 HyperOS 已安装的端侧模型，不附带模型文件，也不调用云端 API。
+- **极简按需联网**：模块仅在手动下载 MNN 模型时访问所选模型仓库（ModelScope / HF-Mirror / Hugging Face），以及手动检查或下载更新时访问 GitHub。
+- **进程与权限隔离**：`system_server` 仅负责通知调度。MiMo 任务由小米 AIService 作用域内的工作器处理；Worker 接口按调用方 UID 和包名校验。任务队列不进入云备份或换机迁移，日志不写入通知原文和模型输出。
 
 ---
 
@@ -242,6 +252,17 @@ BUILD_TYPE=release SIGNING_CONFIG=/path/to/signing-backup.json bash build.sh
 
 常用环境变量覆盖项：`ANDROID_SDK_ROOT`、`NDK_DIR`、`MNN_DIR`、`MNN_LIB`（复用已编译的 `libMNN.so` 跳过 CMake）、`HEXAGON_OPS_DIR`、`DIST_DIR`、`BUILD_JOBS`、`PYTHON`。
 
+### 推理回归测试
+
+使用 JDK 17、Android 36 SDK 和 Python 3；不需要签名密钥、模型文件或手机：
+
+```bash
+bash tests/run_inference_provider_contract_test.sh
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+测试覆盖后端选择、MiMo 回调与请求截止状态、摘要格式和队列备份排除；不代替真机推理测试。
+
 ### 仓库结构速览
 
 | 路径 | 说明 |
@@ -250,7 +271,7 @@ BUILD_TYPE=release SIGNING_CONFIG=/path/to/signing-backup.json bash build.sh
 | `jni/` | MNN-LLM JNI 封装（`localai_llm_jni.cpp`）与 Hexagon 投影/归一化桥接（`MnnHexagon.cmake`、`HexagonProjectionFactory.cpp`） |
 | `libs/hexagon/` | 随 APK 打包的 Android FastRPC 接口库（`libMNN_htpops.so`）与 `v73 / v75 / v79 / v81 / v83 / v85` 六代 Hexagon DSP 算子库 |
 | `tools/hexagon/` | 多代 Hexagon DSP 算子库构建脚本（`build-ops.sh`）、FastRPC 架构探测（`device.c`）与包体校验工具（`verify.py`） |
-| `META-INF/xposed/` | `libxposed` API 102 模块元信息、入口类列表与 5 项静态作用域 |
+| `META-INF/xposed/` | `libxposed` API 102 模块元信息、入口类列表与静态作用域（MiMo 需额外启用 AIService） |
 | `.github/workflows/release.yml` | 仅手动触发（`workflow_dispatch`）的云端正式发版流水线，自动构建并校验 Hexagon + Vulkan 原生库、16KB 页对齐、双签 APK 与 `SHA256SUMS.txt` |
 | `docs/设计.md` · `docs/交接.md` · `AGENTS.md` | 架构设计、Hook 符号记录、实机验证交接与 HyperOS UI 开发规范 |
 
