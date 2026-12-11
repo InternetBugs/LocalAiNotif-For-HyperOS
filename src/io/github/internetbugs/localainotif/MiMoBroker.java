@@ -744,9 +744,7 @@ public final class MiMoBroker {
 
         boolean report(String workerRevision, String reported, long now) {
             if (!enabled || !revision.equals(workerRevision)) return false;
-            modelStatus = MiMoProtocol.READY.equals(reported) || MiMoProtocol.FAILED.equals(reported)
-                    || MiMoProtocol.UNAVAILABLE.equals(reported)
-                    ? reported : MiMoProtocol.CHECKING;
+            modelStatus = MiMoProtocol.isWorkerStatus(reported) ? reported : MiMoProtocol.CHECKING;
             lastContact = now;
             return true;
         }

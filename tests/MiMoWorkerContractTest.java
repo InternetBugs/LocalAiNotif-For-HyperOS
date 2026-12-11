@@ -50,6 +50,22 @@ public final class MiMoWorkerContractTest {
                         && !MiMoWorker.reportsModelUnavailable("dijun", "jinghu", false, false)
                         && !MiMoWorker.reportsModelUnavailable("dijun", "dijun", null, false)
                         && !MiMoWorker.reportsModelUnavailable("dijun", "dijun", false, "false"));
+        require("F1 hooks are limited to the device and AIService build inspected in issue 14",
+                F1CreationClient.supportsDevice("dijun", 402017)
+                        && !F1CreationClient.supportsDevice("dijun", 402018)
+                        && !F1CreationClient.supportsDevice("lhasa", 402017));
+        require("F1 validates its payload and deadline before invoking the model",
+                F1CreationClient.validRequest("正文", "指令", 32, 90_000)
+                        && !F1CreationClient.validRequest("正文", "指令", 32, 0)
+                        && !F1CreationClient.validRequest("正文", "指令", 513, 1000)
+                        && !F1CreationClient.validRequest("正文", " ", 32, 1000)
+                        && !F1CreationClient.validRequest("x".repeat(4097), "指令", 32, 1000));
+        require("F1 never returns an incomplete reasoning block as a result",
+                "".equals(F1CreationHook.finalAnswer("<think>需要思考"))
+                        && "最终回答".equals(F1CreationHook.finalAnswer("<think>思考</think> 最终回答")));
+        require("F1 keeps the task's instructions and marks notification text as data",
+                MiMoWorker.buildF1Instruction("只输出 JSON").startsWith("只输出 JSON\n")
+                        && MiMoWorker.buildF1Instruction("只输出 JSON").contains("待处理数据"));
 
         String plain = "你好\n/no_think";
         MiMoWorker.MessagePlan unchanged = MiMoWorker.buildMessagePlan(
@@ -192,6 +208,14 @@ public final class MiMoWorkerContractTest {
                 session.report(firstRevision, MiMoProtocol.READY, 103)
                         && MiMoProtocol.READY.equals(session.statusAt(104))
                         && MiMoProtocol.DISCONNECTED.equals(session.statusAt(20_000)));
+        require("the broker only enables F1 after verification and preserves its diagnostics",
+                session.report(firstRevision, MiMoProtocol.F1_CHECKING, 105)
+                        && !MiMoProtocol.isReady(session.statusAt(105))
+                        && session.report(firstRevision, MiMoProtocol.F1_FAILED, 106)
+                        && !MiMoProtocol.isReady(session.statusAt(106))
+                        && session.report(firstRevision, MiMoProtocol.F1_READY, 107)
+                        && MiMoProtocol.isReady(session.statusAt(107))
+                        && "F1 可用".equals(MiMoProtocol.modelLabel(session.statusAt(107))));
         session.configure(false, false);
         require("switching to MNN rejects even the last verified worker",
                 !session.report(firstRevision, MiMoProtocol.READY, 200)

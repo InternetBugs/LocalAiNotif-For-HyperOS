@@ -377,7 +377,7 @@ public final class InferenceProvider extends ContentProvider {
                 prefs.getString(Config.KEY_GLOW_STYLE, Config.DEFAULT_GLOW_STYLE)));
         String mimoStatus = mimoBackend && mMiMoBroker != null
                 ? mMiMoBroker.modelStatus() : MiMoProtocol.DISCONNECTED;
-        boolean mimoReady = MiMoProtocol.READY.equals(mimoStatus);
+        boolean mimoReady = MiMoProtocol.isReady(mimoStatus);
         out.putString(MiMoProtocol.KEY_MODEL_STATUS, mimoStatus);
         if (mimoBackend && mMiMoBroker != null && MiMoProtocol.DISCONNECTED.equals(mimoStatus)) {
             wakeMiMoWorker();

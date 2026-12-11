@@ -24,13 +24,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Xiaomi AIService-side worker for the persistent MiMo broker.
  *
  * <p>All broker operations and LLM state transitions run on one HandlerThread. Vendor callbacks
  * are immediately posted onto that thread so a request cannot race its lease, timeout or terminal
- * commit. This worker is MiMo-only: it never invokes the module's MNN backend.</p>
+ * commit. This worker uses system models and never invokes the module's MNN backend.</p>
  */
 final class MiMoWorker {
     private static final String TAG = "LocalAiNotif-MiMo";
@@ -76,6 +78,8 @@ final class MiMoWorker {
     private final ClassLoader appLoader;
     private final Handler handler;
     private final Uri brokerUri;
+    private final ExecutorService f1Executor = Executors.newSingleThreadExecutor(
+            runnable -> new Thread(runnable, "LocalAiNotif-F1Call"));
     private Context context;
     private RequestState current;
     private Object kit;
@@ -87,6 +91,8 @@ final class MiMoWorker {
     private final Runnable controlTask = this::refreshMode;
     private boolean observing;
     private boolean enabled;
+    private boolean useF1;
+    private boolean f1CallInFlight;
     private String revision;
     private String modelStatus = MiMoProtocol.CHECKING;
     private long nextProbeElapsedMs;
@@ -154,6 +160,7 @@ final class MiMoWorker {
         enabled = reply.getBoolean(MiMoProtocol.KEY_ENABLED);
         if (current != null) enterDrain(current, "推理引擎已切换或重置");
         revision = next;
+        useF1 = false;
         modelStatus = MiMoProtocol.CHECKING;
         nextProbeElapsedMs = 0L;
         if (current == null) schedulePoll(0L);
@@ -191,10 +198,12 @@ final class MiMoWorker {
     private void poll() {
         if (!enabled || current != null) return;
         try {
-            if (!MiMoProtocol.READY.equals(modelStatus)) {
+            if (!MiMoProtocol.isReady(modelStatus) || f1CallInFlight) {
                 boolean probeDue = SystemClock.elapsedRealtime() >= nextProbeElapsedMs;
-                if (probeDue) {
-                    if (reportsModelUnavailable()) {
+                if (probeDue && !f1CallInFlight) {
+                    boolean unavailable = reportsModelUnavailable();
+                    useF1 = unavailable && F1CreationClient.isAvailable(context);
+                    if (unavailable && !useF1) {
                         if (!MiMoProtocol.UNAVAILABLE.equals(modelStatus)) {
                             DiagnosticLog.i(TAG, "Skipping LLMKit probe: system MiMo is neither downloaded nor downloadable");
                         }
@@ -203,7 +212,7 @@ final class MiMoWorker {
                         nextProbeElapsedMs = SystemClock.elapsedRealtime() + PROBE_RETRY_MS;
                         probeDue = false;
                     } else {
-                        modelStatus = MiMoProtocol.CHECKING;
+                        modelStatus = useF1 ? MiMoProtocol.F1_CHECKING : MiMoProtocol.CHECKING;
                     }
                 }
                 Bundle status = brokerCall(MiMoProtocol.METHOD_STATUS, null, new Bundle());
@@ -212,11 +221,10 @@ final class MiMoWorker {
                     return;
                 }
                 if (applyControl(status)) return;
-                if (!probeDue) {
+                if (!probeDue || f1CallInFlight) {
                     scheduleIdlePoll();
                     return;
                 }
-                // Use the same init, postChat and terminal callback path as real requests.
                 start(new RequestState("model-check", null, "请只回答：好",
                         new GenerationOptions(0.0d, 16, false, ""),
                         System.currentTimeMillis() + PROBE_TIMEOUT_MS));
@@ -283,13 +291,87 @@ final class MiMoWorker {
 
     private void start(RequestState state) throws Exception {
         current = state;
+        state.f1 = useF1;
         if (deadlineExpired(state, System.currentTimeMillis())) {
             enterDrain(state, "请求截止时间已过");
             return;
         }
         scheduleDeadline(state);
         scheduleRenew(state, ACTIVE_RENEW_MS);
-        beginInit(state);
+        if (state.f1) {
+            startF1(state);
+        } else {
+            beginInit(state);
+        }
+    }
+
+    private void startF1(RequestState state) {
+        long remaining = Math.min(PROBE_TIMEOUT_MS, state.deadlineAt - System.currentTimeMillis());
+        long deadline = SystemClock.elapsedRealtime() + remaining;
+        f1CallInFlight = true;
+        state.vendorInFlight = true;
+        f1Executor.execute(() -> {
+            String answer = "";
+            String failure = "";
+            try {
+                answer = state.isProbe()
+                        ? verifyF1(deadline)
+                        : F1CreationClient.generate(context, appLoader,
+                                stripTrailingNoThink(state.prompt),
+                                buildF1Instruction(state.options.systemPrompt),
+                                Math.min(MiMoProtocol.MAX_MAX_TOKENS, state.options.maxTokens + 128),
+                                deadline);
+            } catch (Throwable error) {
+                failure = error instanceof F1CreationClient.Failure
+                        ? error.getMessage() : errorType(error);
+            }
+            String result = answer;
+            String reason = failure;
+            handler.post(() -> {
+                f1CallInFlight = false;
+                if (!owns(state)) return;
+                state.vendorInFlight = false;
+                if (deadlineExpired(state, System.currentTimeMillis()) && !state.draining) {
+                    enterDrain(state, "请求超过截止时间");
+                }
+                if (state.draining) {
+                    maybeRetire(state);
+                } else if (reason.isEmpty()) {
+                    requestFinish(state, true, result);
+                } else {
+                    requestFinish(state, false, "F1 推理失败：" + reason);
+                }
+            });
+        });
+    }
+
+    private String verifyF1(long deadline) throws Exception {
+        String source = "会议改期：会议从周四上午改为周五下午三点，地点改为西楼会议室。";
+        String summary = F1CreationClient.generate(context, appLoader, source,
+                "用一句中文概括这条通知，保留改期后的时间和地点。只输出摘要。", 192, deadline);
+        if (!summary.contains("周五") || !summary.contains("西楼")) {
+            throw new F1CreationClient.Failure("probe_summary_missing_details");
+        }
+        String answer = F1CreationClient.generate(context, appLoader,
+                "id:1\n" + source + "\nid:2\n快递到了，取件码为 3821。",
+                "按 id 判断通知类型。日程改期为 important 且 vip 为 true，普通取件为 normal 且 vip 为 false。"
+                        + "只输出一个 JSON 对象，items 包含两条结果，每条有 id、class 和布尔 vip。",
+                256, deadline);
+        String[][] classification = new String[2][2];
+        Classifier.parseJson(answer, classification);
+        if (!Classifier.CLASS_IMPORTANT.equals(classification[0][0])
+                || !"true".equals(classification[0][1])
+                || !Classifier.CLASS_NORMAL.equals(classification[1][0])
+                || !"false".equals(classification[1][1])) {
+            throw new F1CreationClient.Failure("probe_classification_invalid");
+        }
+        DiagnosticLog.i(F1CreationClient.TAG, "F1 summary and classification probes passed");
+        return "ok";
+    }
+
+    static String buildF1Instruction(String systemPrompt) {
+        String instruction = systemPrompt == null ? "" : systemPrompt.trim();
+        return instruction.isEmpty() ? COMMON_MIMO_RULES : instruction + '\n' + COMMON_MIMO_RULES;
     }
 
     private void beginInit(RequestState state) throws Exception {
@@ -563,9 +645,9 @@ final class MiMoWorker {
         state.finishSuccess = success && !state.draining;
         state.finishValue = value == null ? "" : value;
         if (state.finishSuccess) {
-            modelStatus = MiMoProtocol.READY;
+            modelStatus = state.f1 ? MiMoProtocol.F1_READY : MiMoProtocol.READY;
         } else {
-            modelStatus = MiMoProtocol.FAILED;
+            modelStatus = state.f1 ? MiMoProtocol.F1_FAILED : MiMoProtocol.FAILED;
             // Recheck after a real request fails immediately. Back off if the probe itself fails.
             nextProbeElapsedMs = state.isProbe() ? SystemClock.elapsedRealtime() + PROBE_RETRY_MS : 0L;
         }
@@ -1228,6 +1310,7 @@ final class MiMoWorker {
         Object initCallback;
         Object chatCallback;
         int vendorPhase = PHASE_NONE;
+        boolean f1;
         boolean vendorInFlight;
         boolean chatStarted;
         boolean finishRequested;
