@@ -64,23 +64,19 @@ final class F1CreationHook {
 
     private static void handle(Object plugin, Object request, Object response) {
         try {
-            Object body = F1CreationClient.invoke(request, "getBody");
+            F1CreationClient.RequestBody body = F1CreationClient.RequestBody.readFrom(
+                    F1CreationClient.invoke(request, "getBody"));
             Object responseBody = F1CreationClient.invoke(response, "getBody");
-            String source = (String) F1CreationClient.invoke(body, "getJsonSource");
-            String instruction = F1CreationClient.getString(body, F1CreationClient.KEY_INSTRUCTION);
-            int maxSteps = (int) F1CreationClient.get(
-                    body, "getInt", int.class, F1CreationClient.KEY_MAX_STEPS, 0);
-            long deadline = (long) F1CreationClient.get(
-                    body, "getLong", long.class, F1CreationClient.KEY_DEADLINE, 0L);
+            long deadline = body.deadline();
             String answer = "";
             String failure = "";
-            if (!F1CreationClient.validRequest(
-                    source, instruction, maxSteps, deadline - SystemClock.elapsedRealtime())) {
+            if (!F1CreationClient.validRequest(body.prompt(), body.instruction(),
+                    body.maxSteps(), deadline - SystemClock.elapsedRealtime())) {
                 failure = "invalid_request";
             } else {
                 ExecutorService executor = (ExecutorService) call(plugin, "getExecutor");
                 Future<String> task = executor.submit(
-                        () -> generate(plugin, source, instruction, maxSteps, deadline));
+                        () -> generate(plugin, body));
                 try {
                     answer = task.get(F1CreationClient.requireTime(deadline), TimeUnit.MILLISECONDS);
                     if (answer.isBlank()) failure = "empty_or_incomplete_result";
@@ -117,8 +113,8 @@ final class F1CreationHook {
         }
     }
 
-    private static String generate(Object plugin, String source, String instruction, int maxSteps,
-            long deadline) throws Exception {
+    private static String generate(Object plugin, F1CreationClient.RequestBody body) throws Exception {
+        long deadline = body.deadline();
         F1CreationClient.requireTime(deadline);
         Handler handler = (Handler) call(plugin, "getHandler");
         Runnable release = (Runnable) field(plugin, "releaseRunnable").get(plugin);
@@ -136,7 +132,7 @@ final class F1CreationHook {
             Object processor = field(plugin, "cotPreProcessor").get(plugin);
             String prompt = (String) processor.getClass()
                     .getMethod("process", String.class, String.class, boolean.class)
-                    .invoke(processor, source, instruction, false);
+                    .invoke(processor, body.prompt(), body.instruction(), false);
             if (prompt == null || prompt.isBlank()) return "";
             F1CreationClient.requireTime(deadline);
             Object model = field(plugin, "model").get(plugin);
@@ -144,7 +140,7 @@ final class F1CreationHook {
             Method next = model.getClass().getMethod("b");
             Object part = prefill.invoke(model, prompt);
             StringBuilder output = new StringBuilder();
-            for (int step = 0; step < maxSteps; step++) {
+            for (int step = 0; step < body.maxSteps(); step++) {
                 F1CreationClient.requireTime(deadline);
                 String text = (String) F1CreationClient.invoke(part, "b");
                 if (text == null || output.length() + text.length() > MAX_OUTPUT_CHARS) return "";
@@ -152,7 +148,7 @@ final class F1CreationHook {
                 if ((boolean) F1CreationClient.invoke(part, "a")) {
                     return finalAnswer(output.toString());
                 }
-                if (step + 1 < maxSteps) part = next.invoke(model);
+                if (step + 1 < body.maxSteps()) part = next.invoke(model);
             }
             return "";
         } finally {

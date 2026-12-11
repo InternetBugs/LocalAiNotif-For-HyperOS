@@ -24,9 +24,10 @@ final class F1CreationClient {
     static final String REQUEST_TYPE = "com.xiaomi.taiyi.sdk.transfer.data.AIRequest";
     static final String RESPONSE_TYPE = "com.xiaomi.taiyi.sdk.transfer.data.AIResponse";
     static final String GENERATE_METHOD = "io.github.internetbugs.localainotif.generateF1";
-    static final String KEY_INSTRUCTION = "localainotif_instruction";
-    static final String KEY_DEADLINE = "localainotif_elapsed_deadline";
-    static final String KEY_MAX_STEPS = "localainotif_max_steps";
+    private static final String KEY_PROMPT = "localainotif_prompt";
+    private static final String KEY_INSTRUCTION = "localainotif_instruction";
+    private static final String KEY_DEADLINE = "localainotif_elapsed_deadline";
+    private static final String KEY_MAX_STEPS = "localainotif_max_steps";
     static final String KEY_RESULT = "localainotif_f1_result";
     static final String KEY_FAILURE = "localainotif_f1_failure";
     static final int MAX_PROMPT_CHARS = 4096;
@@ -41,6 +42,22 @@ final class F1CreationClient {
     private static final long BIND_TIMEOUT_MS = 5_000L;
 
     private F1CreationClient() {}
+
+    record RequestBody(String prompt, String instruction, int maxSteps, long deadline) {
+        void writeTo(Object body) throws ReflectiveOperationException {
+            // Taiyi parcels the Bundle. AIBody.jsonSource is process-local.
+            put(body, "putString", String.class, KEY_PROMPT, prompt);
+            put(body, "putString", String.class, KEY_INSTRUCTION, instruction);
+            put(body, "putInt", int.class, KEY_MAX_STEPS, maxSteps);
+            put(body, "putLong", long.class, KEY_DEADLINE, deadline);
+        }
+
+        static RequestBody readFrom(Object body) throws ReflectiveOperationException {
+            return new RequestBody(getString(body, KEY_PROMPT), getString(body, KEY_INSTRUCTION),
+                    (int) get(body, "getInt", int.class, KEY_MAX_STEPS, 0),
+                    (long) get(body, "getLong", long.class, KEY_DEADLINE, 0L));
+        }
+    }
 
     static boolean supportsDevice(String device, long version) {
         return "dijun".equals(device) && version == SERVICE_VERSION;
@@ -114,11 +131,7 @@ final class F1CreationClient {
             Object request = createAbilityRequest.invoke(null, context, F1_API);
             Object headers = invoke(request, "getHeaders");
             invoke(headers, "setMethod", String.class, GENERATE_METHOD);
-            Object body = invoke(request, "getBody");
-            invoke(body, "setJsonSource", String.class, prompt);
-            put(body, "putString", String.class, KEY_INSTRUCTION, instruction);
-            put(body, "putLong", long.class, KEY_DEADLINE, deadline);
-            put(body, "putInt", int.class, KEY_MAX_STEPS, maxSteps);
+            new RequestBody(prompt, instruction, maxSteps, deadline).writeTo(invoke(request, "getBody"));
             Object response = abilityType.getMethod("execute", requestType).invoke(ability, request);
             requireTime(deadline);
             requireSuccess(response, "execute");

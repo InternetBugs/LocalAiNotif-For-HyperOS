@@ -54,6 +54,15 @@ public final class MiMoWorkerContractTest {
                 F1CreationClient.supportsDevice("dijun", 402017)
                         && !F1CreationClient.supportsDevice("dijun", 402018)
                         && !F1CreationClient.supportsDevice("lhasa", 402017));
+        F1CreationClient.RequestBody request = new F1CreationClient.RequestBody(
+                "会议改期\n编号 \"A12\" 🔔", "只输出摘要", 192, 5_000_000_000L);
+        TaiyiBody sender = new TaiyiBody();
+        sender.setJsonSource("进程内临时值");
+        request.writeTo(sender);
+        TaiyiBody receiver = sender.parcelCopy();
+        require("all F1 request fields survive a Bundle-only parcel round trip",
+                receiver.getJsonSource().isEmpty()
+                        && request.equals(F1CreationClient.RequestBody.readFrom(receiver)));
         require("F1 validates its payload and deadline before invoking the model",
                 F1CreationClient.validRequest("正文", "指令", 32, 90_000)
                         && !F1CreationClient.validRequest("正文", "指令", 32, 0)
@@ -230,6 +239,29 @@ public final class MiMoWorkerContractTest {
                 !session.report(beforeReset, MiMoProtocol.READY, 203));
 
         System.out.println("OK assertions=" + assertions);
+    }
+
+    /** Models the inspected AIBody format: only Bundle entries cross this boundary. */
+    public static final class TaiyiBody {
+        private final java.util.Map<String, Object> bundle = new java.util.HashMap<>();
+        private String jsonSource = "";
+
+        TaiyiBody parcelCopy() {
+            TaiyiBody copy = new TaiyiBody();
+            copy.bundle.putAll(bundle);
+            return copy;
+        }
+
+        public void setJsonSource(String value) { jsonSource = value; }
+        public String getJsonSource() { return jsonSource; }
+        public void putString(String key, String value) { bundle.put(key, value); }
+        public String getString(String key, String fallback) {
+            return (String) bundle.getOrDefault(key, fallback);
+        }
+        public void putInt(String key, int value) { bundle.put(key, value); }
+        public int getInt(String key, int fallback) { return (int) bundle.getOrDefault(key, fallback); }
+        public void putLong(String key, long value) { bundle.put(key, value); }
+        public long getLong(String key, long fallback) { return (long) bundle.getOrDefault(key, fallback); }
     }
 
     public static final class MutableTaskResponse {
