@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
-import android.util.Log;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -103,7 +102,7 @@ final class MiMoWorker {
     static void install(ClassLoader classLoader) {
         String process = Application.getProcessName();
         if (!MiMoProtocol.AI_SERVICE_PACKAGE.equals(process)) {
-            Log.i(TAG, "Skip MiMo worker outside AIService main process: " + process);
+            DiagnosticLog.i(TAG, "Skip MiMo worker outside AIService main process: " + process);
             return;
         }
         synchronized (INSTALL_LOCK) {
@@ -122,7 +121,8 @@ final class MiMoWorker {
         }
         Context app = found.getApplicationContext();
         context = app != null ? app : found;
-        Log.i(TAG, "AIService MiMo worker started");
+        DiagnosticLog.installDumpReceiverOnce(context, MiMoProtocol.AI_SERVICE_PACKAGE);
+        DiagnosticLog.i(TAG, "AIService MiMo worker started");
         refreshMode();
     }
 
@@ -196,7 +196,7 @@ final class MiMoWorker {
                 if (probeDue) {
                     if (reportsModelUnavailable()) {
                         if (!MiMoProtocol.UNAVAILABLE.equals(modelStatus)) {
-                            Log.i(TAG, "Skipping LLMKit probe: system MiMo is neither downloaded nor downloadable");
+                            DiagnosticLog.i(TAG, "Skipping LLMKit probe: system MiMo is neither downloaded nor downloadable");
                         }
                         modelStatus = MiMoProtocol.UNAVAILABLE;
                         // Keep reporting health, but only recheck the file until MiMo becomes available.
@@ -247,7 +247,7 @@ final class MiMoWorker {
             }
             RequestState state = new RequestState(id, token, prompt,
                     parseGenerationOptions(requestJson), deadlineAt);
-            Log.i(TAG, "Claimed MiMo request " + state.id);
+            DiagnosticLog.i(TAG, "Claimed MiMo request " + state.id);
             start(state);
         } catch (Throwable t) {
             logErrorRateLimited("Broker poll or LLMKit submission failed", t);
@@ -309,7 +309,7 @@ final class MiMoWorker {
         state.vendorPhase = PHASE_INIT;
         state.vendorInFlight = true;
         invoke(kit, "init", new Class<?>[]{cls("com.xiaomi.taiyi.sdk.llm.data.LLMTask")}, initTask);
-        Log.i(TAG, "LLMKit init submitted for " + state.id);
+        DiagnosticLog.i(TAG, "LLMKit init submitted for " + state.id);
     }
 
     private void ensureKit() throws Exception {
@@ -339,7 +339,7 @@ final class MiMoWorker {
                 .newInstance(aiHost, protocol, Integer.valueOf(-1), "NLSearch");
         Class<?> kitClass = cls("com.xiaomi.taiyi.sdk.llm.api.LLMKit");
         kit = kitClass.getConstructor(Context.class).newInstance(context);
-        Log.i(TAG, "Reflected Xiaomi LLMKit offline host");
+        DiagnosticLog.i(TAG, "Reflected Xiaomi LLMKit offline host");
     }
 
     private Object newCallback(RequestState state, boolean init, Class<?> callbackClass) {
@@ -418,7 +418,7 @@ final class MiMoWorker {
             return;
         }
         if (!snapshot.complete) return;
-        Log.i(TAG, "Init terminal request=" + state.id + " status=" + snapshot.status
+        DiagnosticLog.i(TAG, "Init terminal request=" + state.id + " status=" + snapshot.status
                 + " code=" + snapshot.code);
         boolean cold = snapshot.ok && snapshot.status == 7 && snapshot.code == 0;
         boolean warm = isReusableInit(snapshot.status, snapshot.code,
@@ -433,7 +433,7 @@ final class MiMoWorker {
             return;
         }
         state.chatStarted = true;
-        if (warm) Log.i(TAG, "Reusing initialized offline model for " + state.id);
+        if (warm) DiagnosticLog.i(TAG, "Reusing initialized offline model for " + state.id);
         handler.post(() -> {
             if (!owns(state) || state.draining) return;
             if (deadlineExpired(state, System.currentTimeMillis())) {
@@ -487,7 +487,7 @@ final class MiMoWorker {
         invoke(kit, "postChat", new Class<?>[]{requestClass, callbackClass,
                         cls("com.xiaomi.taiyi.sdk.llm.data.LLMSettings")},
                 chat, callback, settings);
-        Log.i(TAG, "LLMKit postChat submitted for " + state.id);
+        DiagnosticLog.i(TAG, "LLMKit postChat submitted for " + state.id);
     }
 
     static ChatSnapshot snapshotChat(Object response) throws Exception {
@@ -544,7 +544,7 @@ final class MiMoWorker {
             }
         }
         if (!snapshot.complete) return;
-        Log.i(TAG, "Chat terminal request=" + state.id + " taskStatus=" + snapshot.taskStatus
+        DiagnosticLog.i(TAG, "Chat terminal request=" + state.id + " taskStatus=" + snapshot.taskStatus
                 + " taskCode=" + snapshot.taskCode + " bodyStatus=" + snapshot.bodyStatus
                 + " bodyCode=" + snapshot.bodyCode + " chars=" + state.answer.length());
         String text = cleanup(state.answer.toString());
@@ -570,6 +570,9 @@ final class MiMoWorker {
             nextProbeElapsedMs = state.isProbe() ? SystemClock.elapsedRealtime() + PROBE_RETRY_MS : 0L;
         }
         if (state.isProbe()) {
+            if (!state.finishSuccess) {
+                DiagnosticLog.w(TAG, "MiMo verification failed: " + state.finishValue);
+            }
             state.brokerTerminalSettled = true;
             maybeRetire(state);
             return;
@@ -595,10 +598,10 @@ final class MiMoWorker {
                 state.brokerTerminalSettled = true;
                 settled = true;
                 if (found) {
-                    Log.i(TAG, "Committed terminal broker state for " + state.id);
+                    DiagnosticLog.i(TAG, "Committed terminal broker state for " + state.id);
                 } else {
                     startDrain(state);
-                    Log.w(TAG, "Terminal callback lost broker lease for " + state.id);
+                    DiagnosticLog.w(TAG, "Terminal callback lost broker lease for " + state.id);
                 }
             } else {
                 retry = true;
@@ -695,7 +698,7 @@ final class MiMoWorker {
         if (!owns(state)) return;
         startDrain(state);
         state.brokerTerminalSettled = true;
-        Log.w(TAG, "Broker lease was lost for " + state.id + "; waiting for vendor terminal");
+        DiagnosticLog.w(TAG, "Broker lease was lost for " + state.id + "; waiting for vendor terminal");
         maybeRetire(state);
     }
 
@@ -827,7 +830,7 @@ final class MiMoWorker {
         long now = SystemClock.elapsedRealtime();
         if (now < nextErrorLogElapsedMs) return;
         nextErrorLogElapsedMs = now + ERROR_LOG_INTERVAL_MS;
-        Log.w(TAG, message + " [" + type + "]");
+        DiagnosticLog.w(TAG, message + " [" + type + "]");
     }
 
     static MessagePlan buildMessagePlan(String userPrompt, GenerationOptions options) {
