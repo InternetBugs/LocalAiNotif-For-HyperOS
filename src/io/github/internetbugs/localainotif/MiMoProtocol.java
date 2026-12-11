@@ -24,6 +24,7 @@ public final class MiMoProtocol {
     static final String CHECKING = "checking";
     static final String READY = "ready";
     static final String FAILED = "failed";
+    static final String UNAVAILABLE = "unavailable";
 
     public static final String STATE_PENDING = "pending";
     public static final String STATE_RUNNING = "running";
@@ -71,6 +72,7 @@ public final class MiMoProtocol {
 
     static String modelLabel(String status) {
         if (READY.equals(status)) return "可用";
+        if (UNAVAILABLE.equals(status)) return "未下发";
         if (FAILED.equals(status)) return "验证失败";
         if (CHECKING.equals(status)) return "验证中";
         return "待连接";
@@ -78,6 +80,7 @@ public final class MiMoProtocol {
 
     static String modelDescription(String status) {
         if (READY.equals(status)) return "系统 MiMo 已通过端侧推理验证。";
+        if (UNAVAILABLE.equals(status)) return "当前设备未下发系统 MiMo 模型。可切换至 MNN 本地模型。";
         if (FAILED.equals(status)) return "端侧推理失败，将自动重试。请确认设备已安装兼容的系统模型。";
         if (CHECKING.equals(status)) return "小米 AI 服务已连接，正在验证端侧推理。";
         return "请确认已在 LSPosed 中启用小米 AI 服务作用域，并重启设备。";

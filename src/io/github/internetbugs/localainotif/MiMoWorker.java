@@ -4,16 +4,24 @@ import android.app.Application;
 import android.content.Context;
 import android.database.ContentObserver;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -40,6 +48,7 @@ final class MiMoWorker {
     private static final long DRAIN_GRACE_MS = 3_000L;
     private static final long PROBE_TIMEOUT_MS = 90_000L;
     private static final long PROBE_RETRY_MS = 60_000L;
+    private static final int MAX_DEVICE_INFO_BYTES = 16 * 1024;
     private static final long ERROR_LOG_INTERVAL_MS = 60_000L;
     private static final int PHASE_NONE = 0;
     private static final int PHASE_INIT = 1;
@@ -184,7 +193,19 @@ final class MiMoWorker {
         try {
             if (!MiMoProtocol.READY.equals(modelStatus)) {
                 boolean probeDue = SystemClock.elapsedRealtime() >= nextProbeElapsedMs;
-                if (probeDue) modelStatus = MiMoProtocol.CHECKING;
+                if (probeDue) {
+                    if (reportsModelUnavailable()) {
+                        if (!MiMoProtocol.UNAVAILABLE.equals(modelStatus)) {
+                            Log.i(TAG, "Skipping LLMKit probe: system MiMo is neither downloaded nor downloadable");
+                        }
+                        modelStatus = MiMoProtocol.UNAVAILABLE;
+                        // Keep reporting health, but only recheck the file until MiMo becomes available.
+                        nextProbeElapsedMs = SystemClock.elapsedRealtime() + PROBE_RETRY_MS;
+                        probeDue = false;
+                    } else {
+                        modelStatus = MiMoProtocol.CHECKING;
+                    }
+                }
                 Bundle status = brokerCall(MiMoProtocol.METHOD_STATUS, null, new Bundle());
                 if (status == null || !status.getBoolean(MiMoProtocol.KEY_OK)) {
                     scheduleIdlePoll();
@@ -237,6 +258,27 @@ final class MiMoWorker {
                 scheduleIdlePoll();
             }
         }
+    }
+
+    private boolean reportsModelUnavailable() {
+        try (FileInputStream input = new FileInputStream(new File(
+                context.createDeviceProtectedStorageContext().getDataDir(),
+                "taiyi/config/device_info.json"))) {
+            byte[] bytes = input.readNBytes(MAX_DEVICE_INFO_BYTES + 1);
+            if (bytes.length > MAX_DEVICE_INFO_BYTES) return false;
+            JSONObject info = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+            return reportsModelUnavailable(Build.DEVICE, info.opt("device_model"),
+                    info.opt("mimo_downloaded"), info.opt("mimo_downloadable"));
+        } catch (IOException | JSONException | SecurityException ignored) {
+            // Older AIService builds may not publish these flags. Let LLMKit check the model.
+            return false;
+        }
+    }
+
+    static boolean reportsModelUnavailable(String device, Object reportedDevice, Object downloaded,
+            Object downloadable) {
+        return device != null && !device.isEmpty() && device.equals(reportedDevice)
+                && Boolean.FALSE.equals(downloaded) && Boolean.FALSE.equals(downloadable);
     }
 
     private void start(RequestState state) throws Exception {

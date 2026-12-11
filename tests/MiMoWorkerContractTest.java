@@ -40,6 +40,16 @@ public final class MiMoWorkerContractTest {
                 "inference_backend".equals(Config.KEY_INFERENCE_BACKEND)
                         && !Config.KEY_INFERENCE_BACKEND.equals(Config.KEY_INFERENCE_ENGINE)
                         && "hexagon".equals(Config.sanitizeInferenceBackend("hexagon")));
+        require("the reported 15S Pro flags skip the MiMo probe",
+                MiMoWorker.reportsModelUnavailable("dijun", "dijun", false, false));
+        require("downloaded or downloadable MiMo still goes through LLMKit",
+                !MiMoWorker.reportsModelUnavailable("dijun", "dijun", true, false)
+                        && !MiMoWorker.reportsModelUnavailable("dijun", "dijun", false, true));
+        require("missing, mismatched or non-boolean device info does not suppress a probe",
+                !MiMoWorker.reportsModelUnavailable("dijun", null, false, false)
+                        && !MiMoWorker.reportsModelUnavailable("dijun", "jinghu", false, false)
+                        && !MiMoWorker.reportsModelUnavailable("dijun", "dijun", null, false)
+                        && !MiMoWorker.reportsModelUnavailable("dijun", "dijun", false, "false"));
 
         String plain = "你好\n/no_think";
         MiMoWorker.MessagePlan unchanged = MiMoWorker.buildMessagePlan(
@@ -174,9 +184,13 @@ public final class MiMoWorkerContractTest {
         require("failed inference is visible while the service is reachable",
                 session.report(firstRevision, MiMoProtocol.FAILED, 101)
                         && MiMoProtocol.FAILED.equals(session.statusAt(101)));
-        require("verified inference enables the model until worker contact expires",
-                session.report(firstRevision, MiMoProtocol.READY, 102)
-                        && MiMoProtocol.READY.equals(session.statusAt(103))
+        require("model availability is distinct from a failed probe",
+                session.report(firstRevision, MiMoProtocol.UNAVAILABLE, 102)
+                        && MiMoProtocol.UNAVAILABLE.equals(session.statusAt(102))
+                        && "未下发".equals(MiMoProtocol.modelLabel(session.statusAt(102))));
+        require("a later verified probe enables the model until worker contact expires",
+                session.report(firstRevision, MiMoProtocol.READY, 103)
+                        && MiMoProtocol.READY.equals(session.statusAt(104))
                         && MiMoProtocol.DISCONNECTED.equals(session.statusAt(20_000)));
         session.configure(false, false);
         require("switching to MNN rejects even the last verified worker",
