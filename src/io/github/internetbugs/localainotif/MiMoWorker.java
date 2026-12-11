@@ -21,6 +21,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -350,12 +351,15 @@ final class MiMoWorker {
         String summary = F1CreationClient.generate(context, appLoader, source,
                 "用一句中文概括这条通知，保留改期后的时间和地点。只输出摘要。", 192, deadline);
         if (!hasF1SummaryDetails(summary)) {
+            DiagnosticLog.w(F1CreationClient.TAG,
+                    "F1 synthetic summary probe: output=" + probeExcerpt(summary));
             throw new F1CreationClient.Failure("probe_summary_missing_details");
         }
+        String prompt = Classifier.buildUserPrompt(List.of("会议改期", "快递到站"),
+                List.of(source, "快递到了，取件码为 3821。"),
+                List.of("example.calendar", "example.parcel"), List.of("日程", "物流"));
         String answer = F1CreationClient.generate(context, appLoader,
-                "id:1\n" + source + "\nid:2\n快递到了，取件码为 3821。",
-                "按 id 判断通知类型。日程改期为 important 且 vip 为 true，普通取件为 normal 且 vip 为 false。"
-                        + "只输出一个 JSON 对象，items 包含两条结果，每条有 id、class 和布尔 vip。",
+                stripTrailingNoThink(prompt), buildF1Instruction(Classifier.SYSTEM_PROMPT),
                 256, deadline);
         String[][] classification = new String[2][2];
         Classifier.parseJson(answer, classification);
@@ -363,10 +367,16 @@ final class MiMoWorker {
                 || !"true".equals(classification[0][1])
                 || !Classifier.CLASS_NORMAL.equals(classification[1][0])
                 || !"false".equals(classification[1][1])) {
+            DiagnosticLog.w(F1CreationClient.TAG, "F1 synthetic classification probe: parsed="
+                    + Arrays.deepToString(classification) + ", output=" + probeExcerpt(answer));
             throw new F1CreationClient.Failure("probe_classification_invalid");
         }
         DiagnosticLog.i(F1CreationClient.TAG, "F1 summary and classification probes passed");
         return "ok";
+    }
+
+    static String probeExcerpt(String answer) {
+        return LlmEngine.clip(answer, 200).replace('\r', ' ').replace('\n', ' ').replace('\t', ' ');
     }
 
     static boolean hasF1SummaryDetails(String summary) {

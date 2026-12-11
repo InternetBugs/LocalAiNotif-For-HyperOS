@@ -84,6 +84,19 @@ public final class MiMoWorkerContractTest {
         require("F1 keeps the task's instructions and marks notification text as data",
                 MiMoWorker.buildF1Instruction("只输出 JSON").startsWith("只输出 JSON\n")
                         && MiMoWorker.buildF1Instruction("只输出 JSON").contains("待处理数据"));
+        String f1ClassifierRules = MiMoWorker.buildF1Instruction(Classifier.SYSTEM_PROMPT);
+        require("the production F1 classifier includes a JSON example within the instruction limit",
+                f1ClassifierRules.contains("{\"items\":[{\"id\":\"1\",\"class\":\"important\",\"vip\":true}]}")
+                        && f1ClassifierRules.length() <= F1CreationClient.MAX_INSTRUCTION_CHARS);
+        require("numeric and input-labelled IDs identify the same notification",
+                Classifier.idToIndex(1, 2) == 0 && Classifier.idToIndex("2", 2) == 1
+                        && Classifier.idToIndex("id:1", 2) == 0 && Classifier.idToIndex("id: 2", 2) == 1);
+        require("ambiguous, missing and out-of-range classification IDs stay unmatched",
+                Classifier.idToIndex("id:1/2", 2) == -1 && Classifier.idToIndex("id:", 2) == -1
+                        && Classifier.idToIndex("id:0", 2) == -1 && Classifier.idToIndex("id:3", 2) == -1);
+        require("synthetic probe diagnostics fit one bounded line without splitting emoji",
+                MiMoWorker.probeExcerpt("A\r\nB\tC").equals("A  B C")
+                        && MiMoWorker.probeExcerpt("x".repeat(199) + "🔔abc").equals("x".repeat(199)));
 
         String plain = "你好\n/no_think";
         MiMoWorker.MessagePlan unchanged = MiMoWorker.buildMessagePlan(
