@@ -349,7 +349,7 @@ final class MiMoWorker {
         String source = "会议改期：会议从周四上午改为周五下午三点，地点改为西楼会议室。";
         String summary = F1CreationClient.generate(context, appLoader, source,
                 "用一句中文概括这条通知，保留改期后的时间和地点。只输出摘要。", 192, deadline);
-        if (!summary.contains("周五") || !summary.contains("西楼")) {
+        if (!hasF1SummaryDetails(summary)) {
             throw new F1CreationClient.Failure("probe_summary_missing_details");
         }
         String answer = F1CreationClient.generate(context, appLoader,
@@ -367,6 +367,11 @@ final class MiMoWorker {
         }
         DiagnosticLog.i(F1CreationClient.TAG, "F1 summary and classification probes passed");
         return "ok";
+    }
+
+    static boolean hasF1SummaryDetails(String summary) {
+        return summary.contains("西楼") && (summary.contains("周五")
+                || summary.contains("星期五") || summary.contains("礼拜五"));
     }
 
     static String buildF1Instruction(String systemPrompt) {

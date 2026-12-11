@@ -163,10 +163,9 @@ final class F1CreationHook {
 
     static String finalAnswer(String output) {
         int endOfThinking = output.lastIndexOf("</think>");
+        if (output.lastIndexOf("<think>") > endOfThinking) return "";
         if (endOfThinking >= 0) {
             output = output.substring(endOfThinking + "</think>".length());
-        } else if (output.contains("<think>")) {
-            return "";
         }
         return MiMoWorker.cleanup(output);
     }

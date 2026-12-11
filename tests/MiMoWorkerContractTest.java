@@ -72,6 +72,15 @@ public final class MiMoWorkerContractTest {
         require("F1 never returns an incomplete reasoning block as a result",
                 "".equals(F1CreationHook.finalAnswer("<think>需要思考"))
                         && "最终回答".equals(F1CreationHook.finalAnswer("<think>思考</think> 最终回答")));
+        require("F1 rejects a second unfinished block after a closed one",
+                F1CreationHook.finalAnswer("<think>一</think>答案<think>二").isEmpty()
+                        && "答案".equals(F1CreationHook.finalAnswer("<think>一</think><think>二</think>答案")));
+        require("F1 accepts equivalent Friday wording and still verifies the meeting place",
+                MiMoWorker.hasF1SummaryDetails("周五下午三点到西楼。")
+                        && MiMoWorker.hasF1SummaryDetails("会议改到星期五下午三点，地点西楼。")
+                        && MiMoWorker.hasF1SummaryDetails("礼拜五下午三点，西楼。")
+                        && !MiMoWorker.hasF1SummaryDetails("周四下午三点到西楼。")
+                        && !MiMoWorker.hasF1SummaryDetails("星期五下午三点到东楼。"));
         require("F1 keeps the task's instructions and marks notification text as data",
                 MiMoWorker.buildF1Instruction("只输出 JSON").startsWith("只输出 JSON\n")
                         && MiMoWorker.buildF1Instruction("只输出 JSON").contains("待处理数据"));
