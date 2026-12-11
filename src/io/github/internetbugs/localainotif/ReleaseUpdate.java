@@ -28,6 +28,8 @@ final class ReleaseUpdate {
     static final String REPO_URL = "https://github.com/" + REPOSITORY;
     private static final String LATEST_URL = "https://api.github.com/repos/" + REPOSITORY + "/releases/latest";
     private static final Pattern VERSION = Pattern.compile("v?(\\d+)\\.(\\d+)\\.(\\d+)");
+    private static final Pattern INSTALLED_VERSION =
+            Pattern.compile("v?(\\d+)\\.(\\d+)\\.(\\d+)(-[0-9A-Za-z.-]+)?");
     private static final Pattern HTML_COMMENT = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
     private static final Pattern INSTALL_SECTION_HEADING =
             Pattern.compile("^#{1,3}[ \\t]+选择安装包[ \\t]*$");
@@ -84,8 +86,11 @@ final class ReleaseUpdate {
         if (release.getBoolean("draft") || release.getBoolean("prerelease")) {
             throw new JSONException("Expected a published stable release");
         }
+        if (installedVersion == null) {
+            throw new JSONException("Unrecognized release version");
+        }
         Matcher latest = VERSION.matcher(tag);
-        Matcher installed = VERSION.matcher(installedVersion);
+        Matcher installed = INSTALLED_VERSION.matcher(installedVersion);
         if (!latest.matches() || !installed.matches()) {
             throw new JSONException("Unrecognized release version");
         }
@@ -93,7 +98,7 @@ final class ReleaseUpdate {
         for (int part = 1; part <= 3 && difference == 0; part++) {
             difference = Integer.compare(Integer.parseInt(latest.group(part)), Integer.parseInt(installed.group(part)));
         }
-        if (difference <= 0) return null;
+        if (difference < 0 || (difference == 0 && installed.group(4) == null)) return null;
 
         String rawBody = release.isNull("body") ? "" : release.optString("body", "");
         String notes = cleanNotes(rawBody);
