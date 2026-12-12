@@ -324,15 +324,9 @@ final class HyperSettingsUi {
             largeTitleTopDp = landscape ? 16 : 44;
         }
 
-        TextView largeTitle = new TextView(activity);
-        largeTitle.setText(title);
-        largeTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f);
-        largeTitle.setTypeface(typeface(500));
-        largeTitle.setTextColor(palette.textPrimary);
+        TextView largeTitle = createLabel(activity, title, 32f, 500, palette.textPrimary);
         largeTitle.setLetterSpacing(-0.01f);
-        largeTitle.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams largeTitleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams largeTitleLp = fullWidthParams(0);
         largeTitleLp.setMargins(dp(activity, 28), dp(activity, largeTitleTopDp),
                 dp(activity, 28), dp(activity, 20));
         content.addView(largeTitle, largeTitleLp);
@@ -378,15 +372,10 @@ final class HyperSettingsUi {
             topBarSlot.addView(backBtn, backLp);
         }
 
-        TextView collapsedTitle = new TextView(activity);
-        collapsedTitle.setText(title);
-        collapsedTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
-        collapsedTitle.setTypeface(typeface(500));
-        collapsedTitle.setTextColor(palette.textPrimary);
+        TextView collapsedTitle = createLabel(activity, title, 17.5f, 500, palette.textPrimary);
         collapsedTitle.setSingleLine(true);
         collapsedTitle.setEllipsize(TextUtils.TruncateAt.END);
         collapsedTitle.setGravity(Gravity.CENTER);
-        collapsedTitle.setIncludeFontPadding(false);
         collapsedTitle.setAlpha(0f);
         collapsedTitle.setVisibility(View.INVISIBLE);
         FrameLayout.LayoutParams collapsedLp = new FrameLayout.LayoutParams(
@@ -441,29 +430,47 @@ final class HyperSettingsUi {
         return new PageShell(root, scrollView, content, largeTitle, collapsedTitle);
     }
 
-    static TextView createSmallTitle(Context context, Palette palette, String text, int topMarginDp) {
+    static TextView createText(Context context, CharSequence text, float sizeSp, int weight, int color) {
         TextView view = new TextView(context);
-        view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        view.setTypeface(typeface(500));
-        view.setTextColor(palette.textSecondary);
+        if (text != null) view.setText(text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        view.setTypeface(typeface(weight));
+        view.setTextColor(color);
+        return view;
+    }
+
+    static TextView createLabel(Context context, CharSequence text, float sizeSp, int weight, int color) {
+        TextView view = createText(context, text, sizeSp, weight, color);
         view.setIncludeFontPadding(false);
+        return view;
+    }
+
+    static LinearLayout.LayoutParams fullWidthParams(int topMarginPx) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = topMarginPx;
+        return lp;
+    }
+
+    static LinearLayout createCenteredRow(Context context) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        return row;
+    }
+
+    static TextView createSmallTitle(Context context, Palette palette, String text, int topMarginDp) {
+        TextView view = createLabel(context, text, 13f, 500, palette.textSecondary);
+        LinearLayout.LayoutParams lp = fullWidthParams(0);
         lp.setMargins(dp(context, 28), dp(context, topMarginDp), dp(context, 28), dp(context, 8));
         view.setLayoutParams(lp);
         return view;
     }
 
     static TextView createFooter(Context context, Palette palette, String text) {
-        TextView footer = new TextView(context);
-        footer.setText(text);
-        footer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        footer.setTypeface(typeface(400));
-        footer.setTextColor(palette.textSecondary);
+        TextView footer = createText(context, text, 13f, 400, palette.textSecondary);
         footer.setLineSpacing(dp(context, 3), 1.0f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp = fullWidthParams(0);
         lp.setMargins(dp(context, 28), dp(context, 14), dp(context, 28), dp(context, 28));
         footer.setLayoutParams(lp);
         return footer;
@@ -631,9 +638,7 @@ final class HyperSettingsUi {
 
     private static LinearLayout createInteractiveRow(
             Context context, Palette palette, boolean roundTop, boolean roundBottom, int minHeightDp) {
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout row = createCenteredRow(context);
         row.setBackground(createRowBackground(context, palette, 18f, roundTop, roundBottom, true));
         row.setPadding(dp(context, 16), dp(context, 16), dp(context, 16), dp(context, 16));
         row.setMinimumHeight(dp(context, minHeightDp));
@@ -648,28 +653,17 @@ final class HyperSettingsUi {
         LinearLayout textCol = new LinearLayout(context);
         textCol.setOrientation(LinearLayout.VERTICAL);
 
-        TextView title = new TextView(context);
-        title.setText(titleText);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
-        title.setTypeface(typeface(500));
-        title.setTextColor(palette.textPrimary);
-        title.setIncludeFontPadding(false);
+        TextView title = createLabel(context, titleText, 16.5f, 500, palette.textPrimary);
         textCol.addView(title);
 
-        TextView summary = new TextView(context);
-        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        summary.setTypeface(typeface(400));
-        summary.setTextColor(palette.textSecondary);
+        TextView summary = createText(context, null, 13.5f, 400, palette.textSecondary);
         summary.setLineSpacing(dp(context, 3), 1.0f);
-        LinearLayout.LayoutParams summaryLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        summaryLp.topMargin = dp(context, 5);
         if (!hideEmptySummary || (summaryText != null && !summaryText.isEmpty())) {
             summary.setText(summaryText);
         } else {
             summary.setVisibility(View.GONE);
         }
-        textCol.addView(summary, summaryLp);
+        textCol.addView(summary, fullWidthParams(dp(context, 5)));
 
         LinearLayout.LayoutParams textColLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -787,11 +781,7 @@ final class HyperSettingsUi {
             row.addView(dot, dotLp);
         }
 
-        TextView value = new TextView(context);
-        value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        value.setTypeface(typeface(400));
-        value.setTextColor(palette.textSecondary);
-        value.setIncludeFontPadding(false);
+        TextView value = createLabel(context, null, 14f, 400, palette.textSecondary);
         if (valueText != null && !valueText.isEmpty()) {
             value.setText(valueText);
         } else {
@@ -899,9 +889,7 @@ final class HyperSettingsUi {
             boolean isLast = i == items.size() - 1;
             boolean itemHasSub = item.subtitle != null && !item.subtitle.isEmpty();
 
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout row = createCenteredRow(activity);
             row.setBackground(createMenuRowBackground(palette));
             int padTop = dp(activity, (itemHasSub ? 11 : 13) + (isFirst ? 6 : 0));
             int padBottom = dp(activity, (itemHasSub ? 11 : 13) + (isLast ? 6 : 0));
@@ -914,27 +902,16 @@ final class HyperSettingsUi {
             LinearLayout col = new LinearLayout(activity);
             col.setOrientation(LinearLayout.VERTICAL);
 
-            TextView label = new TextView(activity);
-            label.setText(item.label);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, hasSubtitles ? 15.5f : 16f);
-            label.setTypeface(typeface(selected ? 500 : 400));
-            label.setTextColor(selected ? palette.accent : palette.textPrimary);
-            label.setIncludeFontPadding(false);
+            TextView label = createLabel(activity, item.label, hasSubtitles ? 15.5f : 16f,
+                    selected ? 500 : 400, selected ? palette.accent : palette.textPrimary);
             col.addView(label);
 
             float textW = label.getPaint().measureText(item.label);
 
             if (itemHasSub) {
-                TextView sub = new TextView(activity);
-                sub.setText(item.subtitle);
-                sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-                sub.setTypeface(typeface(400));
-                sub.setTextColor(palette.textSecondary);
+                TextView sub = createText(activity, item.subtitle, 12.5f, 400, palette.textSecondary);
                 sub.setLineSpacing(dp(activity, 2), 1.0f);
-                LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                subLp.topMargin = dp(activity, 3);
-                col.addView(sub, subLp);
+                col.addView(sub, fullWidthParams(dp(activity, 3)));
                 textW = Math.max(textW, sub.getPaint().measureText(item.subtitle));
             }
 
@@ -1135,57 +1112,30 @@ final class HyperSettingsUi {
             String confirmText,
             boolean destructive,
             Runnable onConfirm) {
-        Dialog dialog = createBottomSheetDialog(activity, palette);
-        LinearLayout sheet = createDialogCard(activity, palette);
+        return showMessageSheet(activity, palette, titleText, messageText, true, "取消", confirmText,
+                destructive ? CapsuleStyle.DANGER_SOFT : CapsuleStyle.PRIMARY_BLUE, onConfirm);
+    }
 
-        TextView title = new TextView(activity);
-        title.setText(titleText);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
-        title.setTypeface(typeface(500));
-        title.setTextColor(palette.textPrimary);
+    static Dialog showMessageSheet(Activity activity, Palette palette, String titleText, String messageText,
+            boolean centered, String closeText, String actionText, CapsuleStyle style, Runnable action) {
+        Dialog dialog = createBottomSheetDialog(activity);
+        LinearLayout sheet = createDialogCard(activity, palette);
+        TextView title = createLabel(activity, titleText, 17.5f, 500, palette.textPrimary);
         title.setGravity(Gravity.CENTER);
-        title.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        titleLp.setMargins(dp(activity, 22), dp(activity, 22), dp(activity, 22), dp(activity, 10));
+        LinearLayout.LayoutParams titleLp = fullWidthParams(0);
+        titleLp.setMargins(dp(activity, 22), dp(activity, 22), dp(activity, 22), dp(activity, centered ? 10 : 12));
         sheet.addView(title, titleLp);
 
-        TextView msg = new TextView(activity);
-        msg.setText(messageText);
-        msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        msg.setTypeface(typeface(400));
-        msg.setTextColor(palette.textSecondary);
-        msg.setLineSpacing(dp(activity, 3), 1.0f);
-        msg.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        TextView msg = createText(activity, messageText, 14f, 400, palette.textSecondary);
+        msg.setLineSpacing(dp(activity, centered ? 3 : 4), 1.0f);
+        if (centered) msg.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams msgLp = fullWidthParams(0);
         msgLp.setMargins(dp(activity, 24), 0, dp(activity, 24), dp(activity, 20));
         sheet.addView(msg, msgLp);
 
-        LinearLayout btnRow = new LinearLayout(activity);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        TextView cancelBtn = createSheetButton(activity, palette, "取消", CapsuleStyle.SECONDARY_GRAY);
-        cancelBtn.setOnClickListener(v -> dialog.dismiss());
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, dp(activity, 46), 1f);
-        leftLp.setMarginEnd(dp(activity, 10));
-        btnRow.addView(cancelBtn, leftLp);
-
-        TextView confirmBtn = createSheetButton(
-                activity, palette, confirmText,
-                destructive ? CapsuleStyle.DANGER_SOFT : CapsuleStyle.PRIMARY_BLUE);
-        confirmBtn.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            dialog.dismiss();
-            if (onConfirm != null) onConfirm.run();
-        });
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, dp(activity, 46), 1f);
-        btnRow.addView(confirmBtn, rightLp);
-
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams rowLp = fullWidthParams(0);
         rowLp.setMargins(dp(activity, 20), 0, dp(activity, 20), dp(activity, 20));
-        sheet.addView(btnRow, rowLp);
+        sheet.addView(createSheetButtons(activity, palette, dialog, closeText, null, actionText, style, action), rowLp);
 
         attachBottomSheetContent(activity, dialog, sheet);
         dialog.show();
@@ -1224,7 +1174,7 @@ final class HyperSettingsUi {
         parts.value.setVisibility(View.VISIBLE);
     }
 
-    static Dialog createBottomSheetDialog(Activity activity, Palette palette) {
+    static Dialog createBottomSheetDialog(Activity activity) {
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setCanceledOnTouchOutside(true);
@@ -1237,6 +1187,55 @@ final class HyperSettingsUi {
         sheet.setBackground(new SquircleDrawable(
                 palette.dialogBackground, dpF(context, 22f), dpF(context, 22f), 0, 0f));
         return sheet;
+    }
+
+    static LinearLayout createDetailSheet(Context context, Palette palette, String titleText, TextView badge) {
+        LinearLayout sheet = createDialogCard(context, palette);
+        sheet.setPadding(dp(context, 20), dp(context, 22), dp(context, 20), dp(context, 20));
+        LinearLayout header = createCenteredRow(context);
+        TextView title = createLabel(context, titleText, 19f, 500, palette.textPrimary);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (badge != null) {
+            LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            badgeLp.setMarginStart(dp(context, 8));
+            header.addView(badge, badgeLp);
+        }
+        sheet.addView(header, fullWidthParams(0));
+        return sheet;
+    }
+
+    static LinearLayout createSheetInfoBox(Context context, Palette palette) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(new SquircleDrawable(palette.previewStageBg,
+                dpF(context, 14f), dpF(context, 14f), palette.previewStageBorder, dpF(context, 0.8f)));
+        box.setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12));
+        box.setLayoutParams(fullWidthParams(dp(context, 14)));
+        return box;
+    }
+
+    static View.OnClickListener dismissAndRun(Dialog dialog, Runnable action) {
+        return view -> {
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            dialog.dismiss();
+            if (action != null) action.run();
+        };
+    }
+
+    static LinearLayout createSheetButtons(Context context, Palette palette, Dialog dialog,
+            String secondaryText, Runnable onSecondary, String primaryText, CapsuleStyle style, Runnable onPrimary) {
+        LinearLayout buttons = new LinearLayout(context);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        TextView secondary = createSheetButton(context, palette, secondaryText, CapsuleStyle.SECONDARY_GRAY);
+        secondary.setOnClickListener(onSecondary == null ? view -> dialog.dismiss() : dismissAndRun(dialog, onSecondary));
+        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, dp(context, 46), 1f);
+        left.setMarginEnd(dp(context, 10));
+        buttons.addView(secondary, left);
+        TextView primary = createSheetButton(context, palette, primaryText, style);
+        primary.setOnClickListener(dismissAndRun(dialog, onPrimary));
+        buttons.addView(primary, new LinearLayout.LayoutParams(0, dp(context, 46), 1f));
+        return buttons;
     }
 
     static void attachBottomSheetContent(Activity activity, Dialog dialog, View sheetCard) {
@@ -1344,12 +1343,7 @@ final class HyperSettingsUi {
     }
 
     static TextView createInlineBadge(Context context, Palette palette, String text, boolean accent) {
-        TextView badge = new TextView(context);
-        badge.setText(text);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        badge.setTypeface(typeface(500));
-        badge.setIncludeFontPadding(false);
-        badge.setTextColor(accent ? palette.accent : palette.statusReady);
+        TextView badge = createLabel(context, text, 11f, 500, accent ? palette.accent : palette.statusReady);
         badge.setPadding(dp(context, 7), dp(context, 2.5f), dp(context, 7), dp(context, 2.5f));
         badge.setBackground(createPillDrawable(
                 context,

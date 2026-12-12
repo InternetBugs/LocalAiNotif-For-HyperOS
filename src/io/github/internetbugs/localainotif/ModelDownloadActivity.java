@@ -41,38 +41,16 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
             Config.DOWNLOAD_SOURCE_HUGGINGFACE
     };
 
-    private static final class ModelRowHolder {
-        final ModelCatalog.ModelSpec spec;
-        final LinearLayout row;
-        final TextView meta;
-        final TextView actionBtn;
-        final LinearLayout progressTray;
-        final HyperSettingsUi.HyperProgressBar progressBar;
-        final TextView progressText;
-        final TextView speedText;
-        final TextView cancelLink;
-
-        ModelRowHolder(
-                ModelCatalog.ModelSpec spec,
-                LinearLayout row,
-                TextView meta,
-                TextView actionBtn,
-                LinearLayout progressTray,
-                HyperSettingsUi.HyperProgressBar progressBar,
-                TextView progressText,
-                TextView speedText,
-                TextView cancelLink) {
-            this.spec = spec;
-            this.row = row;
-            this.meta = meta;
-            this.actionBtn = actionBtn;
-            this.progressTray = progressTray;
-            this.progressBar = progressBar;
-            this.progressText = progressText;
-            this.speedText = speedText;
-            this.cancelLink = cancelLink;
-        }
-    }
+    private record ModelRowHolder(
+            ModelCatalog.ModelSpec spec,
+            LinearLayout row,
+            TextView meta,
+            TextView actionBtn,
+            LinearLayout progressTray,
+            HyperSettingsUi.HyperProgressBar progressBar,
+            TextView progressText,
+            TextView speedText,
+            TextView cancelLink) {}
 
     private HyperSettingsUi.Palette mPalette;
     private ModelDownloadManager mManager;
@@ -182,21 +160,14 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         LinearLayout statusCard = HyperSettingsUi.createGroupCard(this, mPalette, 0);
         statusCard.setPadding(dp(16), dp(16), dp(16), dp(16));
 
-        LinearLayout statusHeader = new LinearLayout(this);
-        statusHeader.setOrientation(LinearLayout.HORIZONTAL);
-        statusHeader.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout statusHeader = HyperSettingsUi.createCenteredRow(this);
 
         mStatusDot = new HyperSettingsUi.StatusDotView(this, mPalette.statusWarn);
         LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(8), dp(8));
         dotLp.setMarginEnd(dp(8));
         statusHeader.addView(mStatusDot, dotLp);
 
-        mStatusTitle = new TextView(this);
-        mStatusTitle.setText("检测模型中…");
-        mStatusTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-        mStatusTitle.setTypeface(HyperSettingsUi.typeface(500));
-        mStatusTitle.setTextColor(mPalette.textPrimary);
-        mStatusTitle.setIncludeFontPadding(false);
+        mStatusTitle = HyperSettingsUi.createLabel(this, "检测模型中…", 17f, 500, mPalette.textPrimary);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.setMarginEnd(dp(8));
@@ -213,26 +184,13 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
 
         statusCard.addView(statusHeader);
 
-        mStatusDesc = new TextView(this);
-        mStatusDesc.setText("正在检查应用私有目录中的 MNN 模型…");
-        mStatusDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        mStatusDesc.setTypeface(HyperSettingsUi.typeface(400));
-        mStatusDesc.setTextColor(mPalette.textSecondary);
+        mStatusDesc = HyperSettingsUi.createText(this, "正在检查应用私有目录中的 MNN 模型…",
+                13.5f, 400, mPalette.textSecondary);
         mStatusDesc.setLineSpacing(dp(3), 1.0f);
-        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        descLp.topMargin = dp(8);
-        statusCard.addView(mStatusDesc, descLp);
+        statusCard.addView(mStatusDesc, HyperSettingsUi.fullWidthParams(dp(8)));
 
-        mStorageText = new TextView(this);
-        mStorageText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        mStorageText.setTypeface(HyperSettingsUi.typeface(400));
-        mStorageText.setTextColor(mPalette.textTertiary);
-        mStorageText.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams storageLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        storageLp.topMargin = dp(6);
-        statusCard.addView(mStorageText, storageLp);
+        mStorageText = HyperSettingsUi.createLabel(this, null, 12.5f, 400, mPalette.textTertiary);
+        statusCard.addView(mStorageText, HyperSettingsUi.fullWidthParams(dp(6)));
 
         content.addView(statusCard);
 
@@ -380,23 +338,14 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         row.setOnClickListener(v -> showModelDetailSheet(spec));
 
         // Top horizontal block: left info + right capsule action
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout topRow = HyperSettingsUi.createCenteredRow(this);
 
         LinearLayout infoCol = new LinearLayout(this);
         infoCol.setOrientation(LinearLayout.VERTICAL);
 
-        LinearLayout nameLine = new LinearLayout(this);
-        nameLine.setOrientation(LinearLayout.HORIZONTAL);
-        nameLine.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout nameLine = HyperSettingsUi.createCenteredRow(this);
 
-        TextView nameView = new TextView(this);
-        nameView.setText(spec.displayName);
-        nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
-        nameView.setTypeface(HyperSettingsUi.typeface(500));
-        nameView.setTextColor(mPalette.textPrimary);
-        nameView.setIncludeFontPadding(false);
+        TextView nameView = HyperSettingsUi.createLabel(this, spec.displayName, 16.5f, 500, mPalette.textPrimary);
         nameLine.addView(nameView);
 
         if (spec.badgeText != null && !spec.badgeText.isEmpty()) {
@@ -408,27 +357,13 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         }
         infoCol.addView(nameLine);
 
-        TextView summaryView = new TextView(this);
-        summaryView.setText(spec.shortSummary);
-        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        summaryView.setTypeface(HyperSettingsUi.typeface(400));
-        summaryView.setTextColor(mPalette.textSecondary);
+        TextView summaryView = HyperSettingsUi.createText(this, spec.shortSummary, 13.5f, 400, mPalette.textSecondary);
         summaryView.setLineSpacing(dp(2.5f), 1.0f);
-        LinearLayout.LayoutParams summaryLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        summaryLp.topMargin = dp(5);
-        infoCol.addView(summaryView, summaryLp);
+        infoCol.addView(summaryView, HyperSettingsUi.fullWidthParams(dp(5)));
 
-        TextView metaView = new TextView(this);
-        metaView.setText(spec.specFootnote);
-        metaView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        metaView.setTypeface(HyperSettingsUi.typeface(400));
-        metaView.setTextColor(mPalette.textTertiary);
+        TextView metaView = HyperSettingsUi.createText(this, spec.specFootnote, 12f, 400, mPalette.textTertiary);
         metaView.setLineSpacing(dp(2f), 1.0f);
-        LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        metaLp.topMargin = dp(4);
-        infoCol.addView(metaView, metaLp);
+        infoCol.addView(metaView, HyperSettingsUi.fullWidthParams(dp(4)));
 
         LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -449,56 +384,35 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         LinearLayout tray = new LinearLayout(this);
         tray.setOrientation(LinearLayout.VERTICAL);
         tray.setVisibility(View.GONE);
-        LinearLayout.LayoutParams trayLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        trayLp.topMargin = dp(12);
 
         HyperSettingsUi.HyperProgressBar progressBar =
                 new HyperSettingsUi.HyperProgressBar(this, mPalette);
         tray.addView(progressBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(4.5f)));
 
-        LinearLayout statsRow = new LinearLayout(this);
-        statsRow.setOrientation(LinearLayout.HORIZONTAL);
-        statsRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams statsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        statsLp.topMargin = dp(7);
+        LinearLayout statsRow = HyperSettingsUi.createCenteredRow(this);
 
-        TextView progressText = new TextView(this);
-        progressText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        progressText.setTypeface(HyperSettingsUi.typeface(400));
-        progressText.setTextColor(mPalette.textSecondary);
-        progressText.setIncludeFontPadding(false);
+        TextView progressText = HyperSettingsUi.createLabel(this, null, 12f, 400, mPalette.textSecondary);
         LinearLayout.LayoutParams progTextLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         progTextLp.setMarginEnd(dp(8));
         statsRow.addView(progressText, progTextLp);
 
-        TextView speedText = new TextView(this);
-        speedText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        speedText.setTypeface(HyperSettingsUi.typeface(400));
-        speedText.setTextColor(mPalette.textTertiary);
-        speedText.setIncludeFontPadding(false);
+        TextView speedText = HyperSettingsUi.createLabel(this, null, 12f, 400, mPalette.textTertiary);
         LinearLayout.LayoutParams speedLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         speedLp.setMarginEnd(dp(10));
         statsRow.addView(speedText, speedLp);
 
-        TextView cancelLink = new TextView(this);
-        cancelLink.setText("取消");
-        cancelLink.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        cancelLink.setTypeface(HyperSettingsUi.typeface(500));
-        cancelLink.setTextColor(mPalette.textSecondary);
-        cancelLink.setIncludeFontPadding(false);
+        TextView cancelLink = HyperSettingsUi.createLabel(this, "取消", 12.5f, 500, mPalette.textSecondary);
         cancelLink.setPadding(dp(6), dp(3), dp(2), dp(3));
         cancelLink.setClickable(true);
         cancelLink.setFocusable(true);
         cancelLink.setOnClickListener(v -> confirmCancelDownload(spec));
         statsRow.addView(cancelLink);
 
-        tray.addView(statsRow, statsLp);
-        row.addView(tray, trayLp);
+        tray.addView(statsRow, HyperSettingsUi.fullWidthParams(dp(7)));
+        row.addView(tray, HyperSettingsUi.fullWidthParams(dp(12)));
 
         return new ModelRowHolder(
                 spec, row, metaView, actionBtn,
@@ -599,74 +513,35 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         boolean active = installed && ModelCatalog.canonicalOrAbsolute(dir)
                 .equals(ModelCatalog.canonicalOrAbsolute(new File(mActiveModelPath)));
 
-        Dialog dialog = HyperSettingsUi.createBottomSheetDialog(this, mPalette);
-        LinearLayout sheet = HyperSettingsUi.createDialogCard(this, mPalette);
-        sheet.setPadding(dp(20), dp(22), dp(20), dp(20));
-
-        // Title + badge
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView title = new TextView(this);
-        title.setText(name);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
-        title.setTypeface(HyperSettingsUi.typeface(500));
-        title.setTextColor(mPalette.textPrimary);
-        title.setIncludeFontPadding(false);
-        titleRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
+        Dialog dialog = HyperSettingsUi.createBottomSheetDialog(this);
+        TextView badge = null;
         if (active) {
-            TextView tag = HyperSettingsUi.createInlineBadge(this, mPalette, "使用中", false);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginStart(dp(8));
-            titleRow.addView(tag, lp);
+            badge = HyperSettingsUi.createInlineBadge(this, mPalette, "使用中", false);
         } else if (spec != null && spec.badgeText != null) {
-            TextView tag = HyperSettingsUi.createInlineBadge(this, mPalette, spec.badgeText, true);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginStart(dp(8));
-            titleRow.addView(tag, lp);
+            badge = HyperSettingsUi.createInlineBadge(this, mPalette, spec.badgeText, true);
         }
-        sheet.addView(titleRow);
+        LinearLayout sheet = HyperSettingsUi.createDetailSheet(this, mPalette, name, badge);
 
-        // Full model explanation
-        TextView detail = new TextView(this);
-        detail.setText(spec == null ? "本机 MNN 模型" : spec.detailDescription);
-        detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        detail.setTypeface(HyperSettingsUi.typeface(400));
-        detail.setTextColor(mPalette.textSecondary);
+        TextView detail = HyperSettingsUi.createText(this, spec == null ? "本机 MNN 模型" : spec.detailDescription,
+                14f, 400, mPalette.textSecondary);
         detail.setLineSpacing(dp(3.5f), 1.0f);
-        LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        detailLp.topMargin = dp(10);
-        sheet.addView(detail, detailLp);
+        sheet.addView(detail, HyperSettingsUi.fullWidthParams(dp(10)));
 
-        // Spec info block
-        LinearLayout specBox = new LinearLayout(this);
-        specBox.setOrientation(LinearLayout.VERTICAL);
-        specBox.setBackground(new HyperSettingsUi.SquircleDrawable(
-                mPalette.previewStageBg, dpF(14f), dpF(14f), mPalette.previewStageBorder, dpF(0.8f)));
-        specBox.setPadding(dp(14), dp(12), dp(14), dp(12));
-        LinearLayout.LayoutParams specBoxLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        specBoxLp.topMargin = dp(14);
-
-        if (spec != null) addSpecLine(specBox, "量化格式", spec.quantizationLabel, false);
+        LinearLayout specBox = HyperSettingsUi.createSheetInfoBox(this, mPalette);
+        if (spec != null) addSpecLine(specBox, "量化格式", spec.quantizationLabel);
         addSpecLine(specBox, "磁盘占用", installed
                 ? ModelCatalog.formatBytes(mModelSizes.get(dir))
-                : spec == null ? "文件缺失" : "约 " + ModelCatalog.formatBytes(spec.estimatedSizeBytes), spec != null);
+                : spec == null ? "文件缺失" : "约 " + ModelCatalog.formatBytes(spec.estimatedSizeBytes));
         if (spec != null) {
-            addSpecLine(specBox, "推理峰值内存", spec.peakRamLabel, true);
-            addSpecLine(specBox, "响应速度", spec.speedLabel, true);
+            addSpecLine(specBox, "推理峰值内存", spec.peakRamLabel);
+            addSpecLine(specBox, "响应速度", spec.speedLabel);
             if (spec == ModelCatalog.RECOMMENDED) {
-                addSpecLine(specBox, "NPU 摘要后内存", "进程 RSS 279.3 MiB\n共享 DMA 缓冲区 1.07 GiB", true);
+                addSpecLine(specBox, "NPU 摘要后内存", "进程 RSS 279.3 MiB\n共享 DMA 缓冲区 1.07 GiB");
             }
         }
         if (source != null) addPathLine(specBox, "原文件夹", LocalModels.sourceLabel(source));
         addPathLine(specBox, "模块保存位置", "files/" + getFilesDir().toPath().relativize(dir.toPath()));
-        sheet.addView(specBox, specBoxLp);
+        sheet.addView(specBox);
         if (spec != null) {
             String sampleNote = spec == ModelCatalog.RECOMMENDED
                     ? "NPU 采样版测八次，CPU 和 GPU 后端各测三次。NPU 加载含首次探测约 1.65 秒，解码约 34.9 token/s。共享缓冲区与进程 RSS 可能重叠。"
@@ -674,106 +549,48 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
             TextView note = HyperSettingsUi.createFooter(this, mPalette,
                     "小米 15 实测。峰值内存为进程 RSS，响应速度为模型就绪后生成一条短通知摘要的耗时，均取中位数。"
                             + sampleNote);
-            LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            noteLp.topMargin = dp(8);
-            sheet.addView(note, noteLp);
+            sheet.addView(note, HyperSettingsUi.fullWidthParams(dp(8)));
         }
 
         // Contextual actions
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionsLp.topMargin = dp(16);
-
-        if (state == ModelDownloadManager.State.FETCHING_META
-                || state == ModelDownloadManager.State.DOWNLOADING) {
-            TextView pauseBtn = HyperSettingsUi.createSheetButton(
-                    this, mPalette, "暂停下载", HyperSettingsUi.CapsuleStyle.SECONDARY_GRAY);
-            pauseBtn.setOnClickListener(v -> {
-                dialog.dismiss();
-                mManager.pauseDownload(spec.id);
-            });
-            addActionButton(actions, pauseBtn, false);
-
-            TextView cancelBtn = HyperSettingsUi.createSheetButton(
-                    this, mPalette, "取消并清理缓存", HyperSettingsUi.CapsuleStyle.DANGER_SOFT);
-            cancelBtn.setOnClickListener(v -> {
-                dialog.dismiss();
-                confirmCancelDownload(spec);
-            });
-            addActionButton(actions, cancelBtn, true);
-        } else if (state == ModelDownloadManager.State.PAUSED
-                || state == ModelDownloadManager.State.FAILED) {
-            TextView resumeBtn = HyperSettingsUi.createSheetButton(
-                    this, mPalette, "继续下载", HyperSettingsUi.CapsuleStyle.PRIMARY_BLUE);
-            resumeBtn.setOnClickListener(v -> {
-                dialog.dismiss();
-                initiateDownloadWithNetworkCheck(spec);
-            });
-            addActionButton(actions, resumeBtn, false);
-
-            TextView cancelBtn = HyperSettingsUi.createSheetButton(
-                    this, mPalette, "取消并清理缓存", HyperSettingsUi.CapsuleStyle.DANGER_SOFT);
-            cancelBtn.setOnClickListener(v -> {
-                dialog.dismiss();
-                confirmCancelDownload(spec);
-            });
-            addActionButton(actions, cancelBtn, true);
+        boolean downloading = state == ModelDownloadManager.State.FETCHING_META
+                || state == ModelDownloadManager.State.DOWNLOADING;
+        boolean resumable = state == ModelDownloadManager.State.PAUSED || state == ModelDownloadManager.State.FAILED;
+        if (downloading || resumable) {
+            if (downloading) {
+                addActionButton(actions, dialog, "暂停下载", HyperSettingsUi.CapsuleStyle.SECONDARY_GRAY,
+                        () -> mManager.pauseDownload(spec.id));
+            } else {
+                addActionButton(actions, dialog, "继续下载", HyperSettingsUi.CapsuleStyle.PRIMARY_BLUE,
+                        () -> initiateDownloadWithNetworkCheck(spec));
+            }
+            addActionButton(actions, dialog, "取消并清理缓存", HyperSettingsUi.CapsuleStyle.DANGER_SOFT,
+                    () -> confirmCancelDownload(spec));
         } else if (installed) {
             long sizeBytes = mModelSizes.get(dir);
-            if (!active) {
-                TextView activateBtn = HyperSettingsUi.createSheetButton(
-                        this, mPalette, "设为当前模型", HyperSettingsUi.CapsuleStyle.PRIMARY_BLUE);
-                activateBtn.setOnClickListener(v -> {
-                    dialog.dismiss();
-                    activateModel(dir, name);
-                });
-                addActionButton(actions, activateBtn, false);
+            if (active) {
+                addActionButton(actions, dialog, "重载推理引擎", HyperSettingsUi.CapsuleStyle.SOFT_BLUE,
+                        this::reloadEngine);
             } else {
-                TextView reloadBtn = HyperSettingsUi.createSheetButton(
-                        this, mPalette, "重载推理引擎", HyperSettingsUi.CapsuleStyle.SOFT_BLUE);
-                reloadBtn.setOnClickListener(v -> {
-                    dialog.dismiss();
-                    reloadEngine();
-                });
-                addActionButton(actions, reloadBtn, false);
+                addActionButton(actions, dialog, "设为当前模型", HyperSettingsUi.CapsuleStyle.PRIMARY_BLUE,
+                        () -> activateModel(dir, name));
             }
-
-            TextView folderBtn = HyperSettingsUi.createSheetButton(this, mPalette,
-                    source == null ? "查看模型文件夹" : "查看原文件夹", HyperSettingsUi.CapsuleStyle.SECONDARY_GRAY);
-            folderBtn.setOnClickListener(view -> {
-                dialog.dismiss();
-                new ModelFolderDialog(this, mPalette, source == null ? Uri.fromFile(dir) : source).show();
-            });
-            addActionButton(actions, folderBtn, true);
-            TextView deleteBtn = HyperSettingsUi.createSheetButton(
-                    this, mPalette,
-                    (source != null || spec == null ? "删除导入的模型" : "删除模型文件")
-                            + "（释放 " + ModelCatalog.formatBytes(sizeBytes) + "）",
-                    HyperSettingsUi.CapsuleStyle.DANGER_SOFT);
-            deleteBtn.setOnClickListener(v -> {
-                dialog.dismiss();
-                confirmDeleteModel(dir, name, active);
-            });
-            addActionButton(actions, deleteBtn, true);
+            addActionButton(actions, dialog, source == null ? "查看模型文件夹" : "查看原文件夹",
+                    HyperSettingsUi.CapsuleStyle.SECONDARY_GRAY,
+                    () -> new ModelFolderDialog(this, mPalette, source == null ? Uri.fromFile(dir) : source).show());
+            String deleteText = (source != null || spec == null ? "删除导入的模型" : "删除模型文件")
+                    + "（释放 " + ModelCatalog.formatBytes(sizeBytes) + "）";
+            addActionButton(actions, dialog, deleteText, HyperSettingsUi.CapsuleStyle.DANGER_SOFT,
+                    () -> confirmDeleteModel(dir, name, active));
         } else if (spec != null) {
-            TextView dlBtn = HyperSettingsUi.createSheetButton(
-                    this, mPalette, "下载此模型", HyperSettingsUi.CapsuleStyle.PRIMARY_BLUE);
-            dlBtn.setOnClickListener(v -> {
-                dialog.dismiss();
-                initiateDownloadWithNetworkCheck(spec);
-            });
-            addActionButton(actions, dlBtn, false);
+            addActionButton(actions, dialog, "下载此模型", HyperSettingsUi.CapsuleStyle.PRIMARY_BLUE,
+                    () -> initiateDownloadWithNetworkCheck(spec));
         }
 
-        TextView closeBtn = HyperSettingsUi.createSheetButton(
-                this, mPalette, "关闭", HyperSettingsUi.CapsuleStyle.SECONDARY_GRAY);
-        closeBtn.setOnClickListener(v -> dialog.dismiss());
-        addActionButton(actions, closeBtn, true);
-
-        sheet.addView(actions, actionsLp);
+        addActionButton(actions, dialog, "关闭", HyperSettingsUi.CapsuleStyle.SECONDARY_GRAY, null);
+        sheet.addView(actions, HyperSettingsUi.fullWidthParams(dp(16)));
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(sheet);
         HyperSettingsUi.attachBottomSheetContent(this, dialog, scroll);
@@ -795,40 +612,30 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         parent.addView(value, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private void addSpecLine(LinearLayout parent, String label, String value, boolean topGap) {
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (topGap) lp.topMargin = dp(7);
+    private void addSpecLine(LinearLayout parent, String label, String value) {
+        LinearLayout line = HyperSettingsUi.createCenteredRow(this);
 
-        TextView lView = new TextView(this);
-        lView.setText(label);
-        lView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        lView.setTypeface(HyperSettingsUi.typeface(400));
-        lView.setTextColor(mPalette.textSecondary);
-        lView.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        line.addView(lView, lLp);
+        TextView caption = HyperSettingsUi.createLabel(this, label, 12.5f, 400, mPalette.textSecondary);
+        line.addView(caption, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView vView = new TextView(this);
-        vView.setText(value);
-        vView.setGravity(Gravity.END);
-        vView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        vView.setTypeface(HyperSettingsUi.typeface(500));
-        vView.setTextColor(mPalette.textPrimary);
-        vView.setIncludeFontPadding(false);
-        line.addView(vView);
+        TextView content = HyperSettingsUi.createLabel(this, value, 12.5f, 500, mPalette.textPrimary);
+        content.setGravity(Gravity.END);
+        line.addView(content);
 
-        parent.addView(line, lp);
+        parent.addView(line, HyperSettingsUi.fullWidthParams(parent.getChildCount() == 0 ? 0 : dp(7)));
     }
 
-    private void addActionButton(LinearLayout container, TextView button, boolean topGap) {
+    private void addActionButton(LinearLayout container, Dialog dialog, String label,
+            HyperSettingsUi.CapsuleStyle style, Runnable action) {
+        TextView button = HyperSettingsUi.createSheetButton(this, mPalette, label, style);
+        button.setOnClickListener(view -> {
+            dialog.dismiss();
+            if (action != null) action.run();
+        });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
-        if (topGap) lp.topMargin = dp(10);
+        boolean closeOnly = action == null;
+        if (closeOnly || container.getChildCount() > 0) lp.topMargin = dp(10);
         container.addView(button, lp);
     }
 
@@ -1227,9 +1034,5 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
 
     private int dp(float value) {
         return HyperSettingsUi.dp(this, value);
-    }
-
-    private float dpF(float value) {
-        return HyperSettingsUi.dpF(this, value);
     }
 }
