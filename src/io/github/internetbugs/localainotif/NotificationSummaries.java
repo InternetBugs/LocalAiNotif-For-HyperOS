@@ -447,7 +447,7 @@ final class NotificationSummaries {
             if (!(priorityEnabled && entry.priority && !entry.priorityGrouped)) {
                 groups.computeIfAbsent(entry.groupKey, unused -> new ArrayList<>()).add(entry);
             }
-            if (enabled && priorityEnabled && entry.priority && !GroupSummaryData.isMiLinkRelay(entry.sbn)) {
+            if (enabled && priorityEnabled && entry.priority && PriorityNotification.canGroup(entry.sbn)) {
                 priorityMembers.computeIfAbsent(priorityBatchId(entry.sbn), unused -> new ArrayList<>()).add(entry);
             }
         }
@@ -468,11 +468,12 @@ final class NotificationSummaries {
                 Entry summary = summaries.get(group.getKey());
                 boolean priorityGroup = summary != null && summary.prioritySummary;
                 boolean eligible = enabled && modelReady && summary != null && children.size() >= 2
-                        && !GroupSummaryData.isMiLinkRelay(summary.sbn)
                         && !awaitingGroups.contains(group.getKey());
+                GroupSummaryData.SummarySource source = eligible
+                        ? new GroupSummaryData.SummarySource(summary.sbn) : null;
                 int total = 0;
                 for (Entry child : children) {
-                    eligible = eligible && !GroupSummaryData.isMiLinkRelay(child.sbn)
+                    eligible = eligible && source.accepts(child.sbn)
                             && (priorityGroup ? child.priority : child.eligible && !child.text.isEmpty());
                     total += child.text.trim().length();
                 }
@@ -740,13 +741,13 @@ final class NotificationSummaries {
     private static String groupFingerprint(List<Entry> children) {
         ArrayList<String> items = new ArrayList<>(children.size());
         for (Entry child : children) items.add(child.classificationToken);
-        return GroupSummaryData.fingerprintParts(items);
+        return GroupSummaryData.groupFingerprint(items, children.get(0).sbn);
     }
 
     private static String groupVersionFingerprint(List<Entry> children) {
         ArrayList<String> items = new ArrayList<>(children.size());
         for (Entry child : children) items.add(GroupSummaryData.versionPart(child.sbn));
-        return GroupSummaryData.fingerprintParts(items);
+        return GroupSummaryData.groupFingerprint(items, children.get(0).sbn);
     }
 
     private int unsent(Batch batch) {
@@ -1033,11 +1034,11 @@ final class NotificationSummaries {
                     ArrayList<String> titles = new ArrayList<>();
                     for (Entry entry : batch.requested) {
                         messages.add(entry.text);
-                        titles.add(entry.title);
+                        titles.add(GroupSummaryData.summaryTitle(entry.sbn, entry.title));
                     }
                     input.putStringArrayList("messageList", messages);
                     input.putStringArrayList("titles", titles);
-                    String packageName = batch.children.get(0).sbn.getPackageName();
+                    String packageName = GroupSummaryData.summaryPackage(batch.children.get(0).sbn);
                     input.putString("package", packageName);
                     input.putString("appLabel", appLabel(packageName));
                     input.putInt("totalCount", batch.children.size());
@@ -1065,7 +1066,8 @@ final class NotificationSummaries {
         if (children == null || children.isEmpty()) return 0;
         Set<String> seen = new HashSet<>();
         for (Entry child : children) {
-            String title = child.title == null ? "" : child.title.trim().toLowerCase(java.util.Locale.ROOT);
+            String title = GroupSummaryData.summaryTitle(child.sbn, child.title)
+                    .trim().toLowerCase(java.util.Locale.ROOT);
             if (!title.isEmpty()) seen.add(title);
         }
         return seen.size();
@@ -1273,7 +1275,7 @@ final class NotificationSummaries {
                 Object record = recordsByKey.get(summaryKey);
                 if (record != batch.summary.record) return;
                 StatusBarNotification sbn = (StatusBarNotification) getSbn.invoke(record);
-                if (sbn == null || GroupSummaryData.isMiLinkRelay(sbn)) return;
+                if (sbn == null) return;
                 Bundle extras = sbn.getNotification().extras;
                 // Do not show thinking indicator if this exact version already has a finished summary.
                 String existingSummary = extras.getString(GroupSummaryData.SUMMARY);

@@ -186,7 +186,7 @@ Authority：`content://io.github.internetbugs.localainotif.provider`（独立 `:
 | **重要通知专区（`PriorityNotification` + `PriorityGroups` + `SystemUiPrioritySection`）** | 默认开启；确认 `important && vip` 后写 `localai.priority`。同应用/同源 >=2 条 VIP 聚合成合成折叠组（`SUMMARY_ID = 0x4c414e03`）并生成 VIP 专属摘要。通知中心连续合卡 + 共享 7 叶丝带底栏 + AGSL 外沿流光，解锁下拉普通通知分层入场。 |
 | **噪音过滤（`PromotionNotification` + `SystemUiPromotions`）** | 默认关闭；绕过摘要等待与字数门槛，后台分批（每批 10 条）判定后写 `localai.promotion_version = postTime`。解锁态收纳至底部原生「推广通知」折叠页，锁屏隐藏；关闭开关时清除标记并静默恢复有效通知。 |
 | **减少干扰（`ReduceInterruptions*` + `SystemUiReduce*`）** | 默认关闭；基于 `ZenMode` 开启并快照既有通知（不追补）。新通知即时跳过门槛分类，fail-closed 静默；确认 VIP 后写 `localai.reduce_breakthrough_fp` 与 `localai.reduce_alert_seq`，在 `6000ms` 窗口内单次补提醒。锁屏保留 VIP/放行/来电/闹钟/提醒/日程/导航/媒体，点按标识或空白处上滑临时展开；自动避让 HyperMusicCover 锁屏超级岛与媒体卡。支持 `4` 项子开关（音量面板快捷开关默认开启，其余 3 项默认关闭）。 |
-| **MiLink 中转兼容（`GroupSummaryData.isMiLinkRelay`）** | 识别 `com.milink.service` + `ancs_channel` + `tag`（来源设备）+ `hyperOs.packageName`（来源应用）组合；从普通/VIP 组摘要中排除以保留原来源标题，重要通知分组键按来源设备与应用隔离。 |
+| **MiLink 中转兼容（`GroupSummaryData.SummarySource`）** | `com.milink.service` 统一发布互联通知。对 `ancs_channel`，用 `tag`（设备 ID）和 `hyperOs.packageName`（原应用）核对原生分组。普通组和重要组在调度与显示时都逐条核对来源，摘要缓存和显示版本指纹也包含来源。标题末尾的 ` \| 设备名` 仅用于显示，组摘要请求使用原应用和去掉该后缀的标题。混合来源、标识缺失或设备名不一致时保留原文。 |
 
 ---
 
