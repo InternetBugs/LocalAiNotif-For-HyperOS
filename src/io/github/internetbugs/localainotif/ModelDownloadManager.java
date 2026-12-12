@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -63,7 +62,6 @@ final class ModelDownloadManager {
         final int completedFiles;
         final int totalFiles;
         final long speedBytesPerSec;
-        final String currentFile;
         final String errorMessage;
         final String source;
 
@@ -75,7 +73,6 @@ final class ModelDownloadManager {
                 int completedFiles,
                 int totalFiles,
                 long speedBytesPerSec,
-                String currentFile,
                 String errorMessage,
                 String source) {
             this.modelId = modelId;
@@ -85,7 +82,6 @@ final class ModelDownloadManager {
             this.completedFiles = completedFiles;
             this.totalFiles = totalFiles;
             this.speedBytesPerSec = speedBytesPerSec;
-            this.currentFile = currentFile;
             this.errorMessage = errorMessage;
             this.source = source;
         }
@@ -196,9 +192,9 @@ final class ModelDownloadManager {
                 && ModelCatalog.hasPartialStaging(mAppContext, spec)) {
             long partial = ModelCatalog.directorySizeBytes(ModelCatalog.stagingDir(mAppContext, spec));
             return new Snapshot(modelId, State.PAUSED, partial, spec.estimatedSizeBytes,
-                    0, 0, 0L, null, null, null);
+                    0, 0, 0L, null, null);
         }
-        return new Snapshot(modelId, State.IDLE, 0L, 0L, 0, 0, 0L, null, null, null);
+        return new Snapshot(modelId, State.IDLE, 0L, 0L, 0, 0, 0L, null, null);
     }
 
     synchronized Snapshot getActiveSnapshot() {
@@ -276,7 +272,6 @@ final class ModelDownloadManager {
                 0,
                 0,
                 0L,
-                "正在获取文件清单…",
                 null,
                 resolvedSource));
 
@@ -312,7 +307,7 @@ final class ModelDownloadManager {
                 mCancelRequested = true;
                 connToAbort = mCurrentConn;
             } else {
-                mSnapshots.put(modelId, new Snapshot(modelId, State.IDLE, 0L, 0L, 0, 0, 0L, null, null, null));
+                mSnapshots.put(modelId, new Snapshot(modelId, State.IDLE, 0L, 0L, 0, 0, 0L, null, null));
             }
         }
         if (connToAbort != null) {
@@ -399,7 +394,7 @@ final class ModelDownloadManager {
 
             updateSnapshot(new Snapshot(
                     spec.id, State.DOWNLOADING, alreadyDone, totalBytes,
-                    completedFiles, totalFiles, 0L, null, null, source));
+                    completedFiles, totalFiles, 0L, null, source));
 
             long downloadedSoFar = 0L;
             completedFiles = 0;
@@ -453,8 +448,7 @@ final class ModelDownloadManager {
                                 lastPublishMs[0] = nowMs;
                                 updateSnapshot(new Snapshot(
                                         spec.id, State.DOWNLOADING, totalNow, expectedTotal,
-                                        filesDoneNow, totalCount, smoothedSpeed[0],
-                                        rf.path, null, source));
+                                        filesDoneNow, totalCount, smoothedSpeed[0], null, source));
                             }
                         });
 
@@ -473,13 +467,13 @@ final class ModelDownloadManager {
                 completedFiles++;
                 updateSnapshot(new Snapshot(
                         spec.id, State.DOWNLOADING, downloadedSoFar, totalBytes,
-                        completedFiles, totalFiles, smoothedSpeed[0], rf.path, null, source));
+                        completedFiles, totalFiles, smoothedSpeed[0], null, source));
             }
 
             checkInterrupted();
             updateSnapshot(new Snapshot(
                     spec.id, State.VERIFYING, totalBytes, totalBytes,
-                    totalFiles, totalFiles, 0L, "正在校验模型文件完整性…", null, source));
+                    totalFiles, totalFiles, 0L, null, source));
 
             for (RemoteFile rf : files) {
                 checkInterrupted();
@@ -519,7 +513,7 @@ final class ModelDownloadManager {
 
             synchronized (this) {
                 mSnapshots.put(spec.id, new Snapshot(
-                        spec.id, State.IDLE, 0L, 0L, 0, 0, 0L, null, null, source));
+                        spec.id, State.IDLE, 0L, 0L, 0, 0, 0L, null, source));
                 if (spec.id.equals(mActiveModelId)) {
                     mActiveModelId = null;
                 }
@@ -531,7 +525,7 @@ final class ModelDownloadManager {
             synchronized (this) {
                 mSnapshots.put(spec.id, new Snapshot(
                         spec.id, State.PAUSED, currentPartial, totalBytes,
-                        completedFiles, totalFiles, 0L, null, null, source));
+                        completedFiles, totalFiles, 0L, null, source));
                 if (spec.id.equals(mActiveModelId)) {
                     mActiveModelId = null;
                 }
@@ -542,7 +536,7 @@ final class ModelDownloadManager {
             ModelCatalog.deleteRecursively(staging);
             synchronized (this) {
                 mSnapshots.put(spec.id, new Snapshot(
-                        spec.id, State.IDLE, 0L, 0L, 0, 0, 0L, null, null, source));
+                        spec.id, State.IDLE, 0L, 0L, 0, 0, 0L, null, source));
                 if (spec.id.equals(mActiveModelId)) {
                     mActiveModelId = null;
                 }
@@ -558,7 +552,7 @@ final class ModelDownloadManager {
             synchronized (this) {
                 mSnapshots.put(spec.id, new Snapshot(
                         spec.id, State.FAILED, currentPartial, totalBytes,
-                        completedFiles, totalFiles, 0L, null, msg, source));
+                        completedFiles, totalFiles, 0L, msg, source));
                 if (spec.id.equals(mActiveModelId)) {
                     mActiveModelId = null;
                 }

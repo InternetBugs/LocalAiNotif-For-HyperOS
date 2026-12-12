@@ -104,10 +104,6 @@ final class DiagnosticLog {
         }
     }
 
-    static String processName() {
-        return sProcessName;
-    }
-
     /**
      * Enables asynchronous rotating file logging (2 x 256 KB max) inside app-private storage.
      * Should ONLY be called in the module's own app / {@code :inference} processes.
@@ -142,16 +138,6 @@ final class DiagnosticLog {
                     null);
             sFileExecutor.execute(() -> appendToFileLocked(logDir, fileName, banner));
         }
-    }
-
-    static void v(String tag, String msg) {
-        try { Log.v(tag, safeMsg(msg)); } catch (Throwable ignored) {}
-        record(Log.VERBOSE, tag, msg, null);
-    }
-
-    static void d(String tag, String msg) {
-        try { Log.d(tag, safeMsg(msg)); } catch (Throwable ignored) {}
-        record(Log.DEBUG, tag, msg, null);
     }
 
     static void i(String tag, String msg) {
@@ -228,14 +214,6 @@ final class DiagnosticLog {
                 first = false;
             }
             return new Snapshot(sProcessName, safePid(), sRing.size(), sDroppedCount, sb.toString());
-        }
-    }
-
-    /** Clears the in-memory ring buffer (intended for unit tests). */
-    static void clearRingForTesting() {
-        synchronized (RING_LOCK) {
-            sRing.clear();
-            sDroppedCount = 0;
         }
     }
 

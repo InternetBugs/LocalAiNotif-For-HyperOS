@@ -19,7 +19,6 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.service.notification.Condition;
 import android.service.notification.StatusBarNotification;
-import android.util.Log;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;

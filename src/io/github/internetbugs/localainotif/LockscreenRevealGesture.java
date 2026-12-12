@@ -1,7 +1,6 @@
 package io.github.internetbugs.localainotif;
 
 import android.graphics.Rect;
-import android.util.Log;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;

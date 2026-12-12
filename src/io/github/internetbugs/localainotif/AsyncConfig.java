@@ -2,7 +2,6 @@ package io.github.internetbugs.localainotif;
 
 import android.os.Bundle;
 import android.os.Handler;
-import android.util.Log;
 
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;

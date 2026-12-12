@@ -2,7 +2,6 @@ package io.github.internetbugs.localainotif;
 
 import android.content.Context;
 import android.service.notification.StatusBarNotification;
-import android.util.Log;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;

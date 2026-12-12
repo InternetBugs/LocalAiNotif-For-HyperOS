@@ -5,11 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.RuntimeShader;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -372,7 +370,6 @@ final class GlowStyle {
     }
 
     static RuntimeShader createPriorityCardGlowShader() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null;
         try {
             return new RuntimeShader(PRIORITY_PERIMETER_AGSL);
         } catch (Throwable t) {
@@ -382,7 +379,6 @@ final class GlowStyle {
     }
 
     static RuntimeShader createIslandTextGlowShader() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null;
         try {
             return new RuntimeShader(ISLAND_TEXT_GLOW_AGSL);
         } catch (Throwable t) {

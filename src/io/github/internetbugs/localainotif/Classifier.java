@@ -1,7 +1,5 @@
 package io.github.internetbugs.localainotif;
 
-import android.util.Log;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 

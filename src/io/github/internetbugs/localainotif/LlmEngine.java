@@ -35,12 +35,6 @@ import java.util.concurrent.TimeoutException;
 public final class LlmEngine implements AutoCloseable, TextGenerator {
     private static final String TAG = "LocalAiNotif";
 
-    /**
-     * Minimum Hexagon architecture enabled automatically in "auto" mode.
-     * v75 is also eligible through its HVX compatibility build.
-     */
-    static final int MIN_AUTO_HEXAGON_ARCH = Config.MIN_AUTO_HEXAGON_ARCH;
-
     static final long LOAD_TIMEOUT_MS = 45_000L;
     static final long SMOKE_PROBE_TIMEOUT_MS = 15_000L;
     static final long GENERATE_TIMEOUT_MS = 25_000L;
@@ -126,10 +120,6 @@ public final class LlmEngine implements AutoCloseable, TextGenerator {
         mForceHexagon = forceHexagon;
     }
 
-    static LlmEngine create(Context context, String configPath) {
-        return create(context, configPath, Config.BACKEND_AUTO);
-    }
-
     /** Loads the model at configPath (MNN llm config.json). Returns null on failure. */
     static LlmEngine create(Context context, String configPath, String preferredBackend) {
         if (sNativeWedged) {
@@ -186,10 +176,6 @@ public final class LlmEngine implements AutoCloseable, TextGenerator {
                 context, modelKey, utf8(configPath), backends, configuredFromFile, cacheDir, npuBody,
                 autoMode, autoTargetHexagon, forceHexagon);
         return engine.loadNextBackend() ? engine : null;
-    }
-
-    static String[] resolveBackendChain(Context context, String effective) {
-        return resolveBackendChain(context, effective, Config.BACKEND_HEXAGON.equals(effective));
     }
 
     private static String[] resolveBackendChain(Context context, String effective, boolean forceHexagon) {
@@ -785,10 +771,6 @@ public final class LlmEngine implements AutoCloseable, TextGenerator {
             }
         }
         editor.commit();
-    }
-
-    static String resolveFallbackReason(Context context, String preferredBackend, String activeBackend) {
-        return resolveFallbackReason(context, preferredBackend, activeBackend, true);
     }
 
     static String resolveFallbackReason(

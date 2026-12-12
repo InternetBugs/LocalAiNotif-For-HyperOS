@@ -1,9 +1,7 @@
 package io.github.internetbugs.localainotif;
 
 import android.app.AlarmManager;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
@@ -12,7 +10,7 @@ import android.os.SystemClock;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
-final class SummaryScheduler extends BroadcastReceiver implements AlarmManager.OnAlarmListener {
+final class SummaryScheduler implements AlarmManager.OnAlarmListener {
     private final Handler handler;
     private final AlarmManager alarms;
     private final PowerManager power;
@@ -31,11 +29,6 @@ final class SummaryScheduler extends BroadcastReceiver implements AlarmManager.O
 
     void refresh() {
         handler.post(this::schedule);
-    }
-
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        refresh();
     }
 
     @Override

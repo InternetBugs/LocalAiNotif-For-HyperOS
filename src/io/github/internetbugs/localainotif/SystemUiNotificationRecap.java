@@ -241,8 +241,6 @@ final class SystemUiNotificationRecap {
                 return;
             }
             state.mode = Mode.THINKING;
-            state.activeRecap = null;
-            state.activeInFlightFp = inFlightFp;
             state.pendingFirstRevealGlint = false;
             if (visibleNow) state.sawOriginalWhileVisible = true;
             state.ensureObserversAttached();
@@ -269,8 +267,6 @@ final class SystemUiNotificationRecap {
         }
 
         state.mode = Mode.RECAP;
-        state.activeRecap = recap;
-        state.activeInFlightFp = null;
         state.ensureObserversAttached();
 
         boolean xiaoAi = GlowStyle.isXiaoAi();
@@ -528,8 +524,6 @@ final class SystemUiNotificationRecap {
         Mode mode = Mode.NONE;
         String observedKey;
         long observedPostTime;
-        String activeRecap;
-        String activeInFlightFp;
         boolean sawOriginalWhileVisible;
         boolean wasUserExpanded;
         boolean wasVisibleOnScreen;
@@ -578,8 +572,6 @@ final class SystemUiNotificationRecap {
 
         void clearAll() {
             mode = Mode.NONE;
-            activeRecap = null;
-            activeInFlightFp = null;
             wasVisibleOnScreen = false;
             pendingFirstRevealGlint = false;
             contracted.restoreAll();
@@ -640,7 +632,6 @@ final class SystemUiNotificationRecap {
         private Bitmap washOldBitmap;
         private float washSavedAlpha = 1f;
         private boolean washAnimating;
-        private float washProgress = 1f;
         private ValueAnimator washAnimator;
 
         // Stage 3 & 4: Badge micro-glint (revisit / expanded-group reveal / collapse return)
@@ -843,7 +834,6 @@ final class SystemUiNotificationRecap {
             washOldBitmap = oldSnapshot;
             washSavedAlpha = savedAlpha;
             washAnimating = true;
-            washProgress = 0f;
 
             float density = body.getResources().getDisplayMetrics().density;
             washOverlay = new WashOverlayDrawable(body, oldSnapshot, savedAlpha, density,
@@ -863,7 +853,7 @@ final class SystemUiNotificationRecap {
                     cancelWaveWash();
                     return;
                 }
-                washProgress = (float) anim.getAnimatedValue();
+                float washProgress = (float) anim.getAnimatedValue();
                 float badgeWindow = Math.min(1f, washProgress / 0.56f);
                 sparkleBloom = NebulaSummaryVisuals.smoothEnvelope(badgeWindow, 0.34f);
                 badgeGlintProgress = badgeWindow < 1f ? badgeWindow : -1f;
@@ -912,7 +902,6 @@ final class SystemUiNotificationRecap {
             washParentRef = null;
             washAnimator = null;
             washAnimating = false;
-            washProgress = 1f;
             sparkleBloom = 0f;
             badgeGlintProgress = -1f;
             badgeGlintIntensity = 0f;

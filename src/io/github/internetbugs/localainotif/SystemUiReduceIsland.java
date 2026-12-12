@@ -13,7 +13,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Layout;
 import android.text.TextPaint;
-import android.util.Log;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 import android.widget.TextView;
