@@ -133,8 +133,7 @@ final class HyperSettingsUi {
         wrap.setPadding(dp(context, 16), dp(context, 16), dp(context, 16), dp(context, 4));
         wrap.addView(preview, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        wrap.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        wrap.setLayoutParams(fullWidthParams(0));
         return wrap;
     }
 
@@ -452,6 +451,12 @@ final class HyperSettingsUi {
         return lp;
     }
 
+    static LinearLayout.LayoutParams weightedParams(int endMarginPx) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        params.setMarginEnd(endMarginPx);
+        return params;
+    }
+
     static LinearLayout createCenteredRow(Context context) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -480,8 +485,7 @@ final class HyperSettingsUi {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(createCardBackground(context, palette, 18f, false));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp = fullWidthParams(0);
         lp.setMargins(dp(context, 12), 0, dp(context, 12), dp(context, bottomMarginDp));
         card.setLayoutParams(lp);
         return card;
@@ -522,12 +526,7 @@ final class HyperSettingsUi {
             boolean interactive) {
         float topR = roundTop ? dpF(context, radiusDp) : 0f;
         float bottomR = roundBottom ? dpF(context, radiusDp) : 0f;
-        SquircleDrawable normal = new SquircleDrawable(palette.cardBackground, topR, bottomR, 0, 0f);
-        if (!interactive) {
-            return normal;
-        }
-        SquircleDrawable pressed = new SquircleDrawable(palette.cardPressed, topR, bottomR, 0, 0f);
-        return makePressStates(normal, pressed);
+        return createSquircleBackground(palette.cardBackground, palette.cardPressed, topR, bottomR, interactive);
     }
 
     private static Drawable createMenuRowBackground(Palette palette) {
@@ -537,13 +536,15 @@ final class HyperSettingsUi {
     }
 
     static Drawable createPillDrawable(Context context, int fillColor, int pressedColor, float radiusDp, boolean interactive) {
-        float r = dpF(context, radiusDp);
-        SquircleDrawable normal = new SquircleDrawable(fillColor, r, r, 0, 0f);
-        if (!interactive) {
-            return normal;
-        }
-        SquircleDrawable pressed = new SquircleDrawable(pressedColor, r, r, 0, 0f);
-        return makePressStates(normal, pressed);
+        float radius = dpF(context, radiusDp);
+        return createSquircleBackground(fillColor, pressedColor, radius, radius, interactive);
+    }
+
+    private static Drawable createSquircleBackground(
+            int fillColor, int pressedColor, float topRadius, float bottomRadius, boolean interactive) {
+        Drawable normal = new SquircleDrawable(fillColor, topRadius, bottomRadius, 0, 0f);
+        if (!interactive) return normal;
+        return makePressStates(normal, new SquircleDrawable(pressedColor, topRadius, bottomRadius, 0, 0f));
     }
 
     private static StateListDrawable makePressStates(Drawable normal, Drawable pressed) {
@@ -614,14 +615,12 @@ final class HyperSettingsUi {
 
     static final class SwitchRowParts {
         final LinearLayout row;
-        final TextView title;
         final TextView summary;
         final HyperSwitchView toggle;
         private boolean mBusy;
 
-        SwitchRowParts(LinearLayout row, TextView title, TextView summary, HyperSwitchView toggle) {
+        SwitchRowParts(LinearLayout row, TextView summary, HyperSwitchView toggle) {
             this.row = row;
-            this.title = title;
             this.summary = summary;
             this.toggle = toggle;
         }
@@ -665,10 +664,7 @@ final class HyperSettingsUi {
         }
         textCol.addView(summary, fullWidthParams(dp(context, 5)));
 
-        LinearLayout.LayoutParams textColLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        textColLp.setMarginEnd(dp(context, marginEndDp));
-        row.addView(textCol, textColLp);
+        row.addView(textCol, weightedParams(dp(context, marginEndDp)));
         return new TextView[]{title, summary};
     }
 
@@ -701,7 +697,7 @@ final class HyperSettingsUi {
             }
         });
 
-        return new SwitchRowParts(row, texts[0], texts[1], toggle);
+        return new SwitchRowParts(row, texts[1], toggle);
     }
 
     static final class NavRowParts {
@@ -792,29 +788,20 @@ final class HyperSettingsUi {
         valueLp.setMarginEnd(dp(context, 6));
         row.addView(value, valueLp);
 
-        View indicator;
-        if (dropdown) {
-            indicator = new DropdownChevronView(context, palette.textTertiary);
-            row.addView(indicator, new LinearLayout.LayoutParams(dp(context, 16), dp(context, 18)));
-        } else {
-            indicator = new ChevronView(context, palette.textTertiary);
-            row.addView(indicator, new LinearLayout.LayoutParams(dp(context, 16), dp(context, 16)));
-        }
+        View indicator = dropdown ? new DropdownChevronView(context, palette.textTertiary)
+                : new ChevronView(context, palette.textTertiary);
+        row.addView(indicator, new LinearLayout.LayoutParams(dp(context, 16), dp(context, dropdown ? 18 : 16)));
 
         return new NavRowParts(row, texts[0], texts[1], dot, value, indicator);
     }
 
-    static final class ChoiceItem {
-        final String label;
-        final String subtitle;
-
+    record ChoiceItem(String label, String subtitle) {
         ChoiceItem(String label) {
             this(label, null);
         }
 
-        ChoiceItem(String label, String subtitle) {
-            this.label = label;
-            this.subtitle = subtitle;
+        boolean hasSubtitle() {
+            return subtitle != null && !subtitle.isEmpty();
         }
     }
 
@@ -843,7 +830,7 @@ final class HyperSettingsUi {
 
         boolean hasSubtitles = false;
         for (ChoiceItem item : items) {
-            if (item.subtitle != null && !item.subtitle.isEmpty()) {
+            if (item.hasSubtitle()) {
                 hasSubtitles = true;
                 break;
             }
@@ -887,7 +874,7 @@ final class HyperSettingsUi {
             boolean selected = i == selectedIndex;
             boolean isFirst = i == 0;
             boolean isLast = i == items.size() - 1;
-            boolean itemHasSub = item.subtitle != null && !item.subtitle.isEmpty();
+            boolean itemHasSub = item.hasSubtitle();
 
             LinearLayout row = createCenteredRow(activity);
             row.setBackground(createMenuRowBackground(palette));
@@ -917,10 +904,7 @@ final class HyperSettingsUi {
 
             maxNaturalRowWidthPx = Math.max(maxNaturalRowWidthPx, textW + chromeWidthPx);
 
-            LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            colLp.setMarginEnd(textCheckGap);
-            row.addView(col, colLp);
+            row.addView(col, weightedParams(textCheckGap));
 
             CheckMarkView check = new CheckMarkView(activity, palette.accent);
             check.setVisibility(selected ? View.VISIBLE : View.INVISIBLE);
@@ -942,8 +926,7 @@ final class HyperSettingsUi {
                 popup.dismiss();
                 if (callback != null) callback.onSelected(index);
             });
-            list.addView(row, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            list.addView(row, fullWidthParams(0));
         }
 
         backdrop.setOnTouchListener((v, event) -> {
@@ -1258,13 +1241,18 @@ final class HyperSettingsUi {
         }
     }
 
-    static TextView createSheetButton(Context context, Palette palette, String text, CapsuleStyle style) {
+    private static TextView createButtonLabel(Context context, String text, float sizeSp) {
         TextView btn = new TextView(context);
         btn.setText(text);
         btn.setGravity(Gravity.CENTER);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
         btn.setTypeface(typeface(500));
         btn.setIncludeFontPadding(false);
+        return btn;
+    }
+
+    static TextView createSheetButton(Context context, Palette palette, String text, CapsuleStyle style) {
+        TextView btn = createButtonLabel(context, text, 15f);
         btn.setClickable(true);
         btn.setFocusable(true);
         applyCapsuleStyle(context, palette, btn, style, 23f);
@@ -1272,12 +1260,7 @@ final class HyperSettingsUi {
     }
 
     static TextView createCapsuleButton(Context context, Palette palette, String text, CapsuleStyle style) {
-        TextView btn = new TextView(context);
-        btn.setText(text);
-        btn.setGravity(Gravity.CENTER);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        btn.setTypeface(typeface(500));
-        btn.setIncludeFontPadding(false);
+        TextView btn = createButtonLabel(context, text, 13.5f);
         btn.setMinWidth(dp(context, 68));
         btn.setMinimumHeight(dp(context, 32));
         btn.setPadding(dp(context, 14), 0, dp(context, 14), 0);
@@ -1291,55 +1274,25 @@ final class HyperSettingsUi {
             TextView view,
             CapsuleStyle style,
             float radiusDp) {
-        int bg;
-        int pressed;
-        int fg;
-        boolean interactive;
-        switch (style) {
-            case PRIMARY_BLUE:
-                bg = palette.accent;
-                pressed = palette.accentPressed;
-                fg = Color.WHITE;
-                interactive = true;
-                break;
-            case SOFT_BLUE:
-                bg = palette.accentSoftBg;
-                pressed = palette.accentSoftPressed;
-                fg = palette.accent;
-                interactive = true;
-                break;
-            case SOFT_GREEN_TAG:
-                bg = palette.statusReadyBg;
-                pressed = palette.statusReadyBg;
-                fg = palette.statusReady;
-                interactive = false;
-                break;
-            case SOFT_AMBER_TAG:
-                bg = palette.statusWarnBg;
-                pressed = palette.statusWarnBg;
-                fg = palette.statusWarn;
-                interactive = false;
-                break;
-            case DANGER_SOFT:
-                bg = palette.dangerSoftBg;
-                pressed = palette.dangerSoftPressed;
-                fg = palette.danger;
-                interactive = true;
-                break;
-            case SECONDARY_GRAY:
-            default:
-                bg = palette.secondaryBtnBg;
-                pressed = palette.secondaryBtnPressed;
-                fg = palette.textPrimary;
-                interactive = true;
-                break;
-        }
-        view.setTextColor(fg);
+        view.setTextColor(switch (style) {
+            case PRIMARY_BLUE -> Color.WHITE;
+            case SOFT_BLUE -> palette.accent;
+            case SOFT_GREEN_TAG -> palette.statusReady;
+            case SOFT_AMBER_TAG -> palette.statusWarn;
+            case DANGER_SOFT -> palette.danger;
+            case SECONDARY_GRAY -> palette.textPrimary;
+        });
         String styleKey = style.name() + ":" + radiusDp;
-        if (!styleKey.equals(view.getTag())) {
-            view.setTag(styleKey);
-            view.setBackground(createPillDrawable(context, bg, pressed, radiusDp, interactive));
-        }
+        if (styleKey.equals(view.getTag())) return;
+        view.setTag(styleKey);
+        view.setBackground(switch (style) {
+            case PRIMARY_BLUE -> createPillDrawable(context, palette.accent, palette.accentPressed, radiusDp, true);
+            case SOFT_BLUE -> createPillDrawable(context, palette.accentSoftBg, palette.accentSoftPressed, radiusDp, true);
+            case SOFT_GREEN_TAG -> createPillDrawable(context, palette.statusReadyBg, palette.statusReadyBg, radiusDp, false);
+            case SOFT_AMBER_TAG -> createPillDrawable(context, palette.statusWarnBg, palette.statusWarnBg, radiusDp, false);
+            case DANGER_SOFT -> createPillDrawable(context, palette.dangerSoftBg, palette.dangerSoftPressed, radiusDp, true);
+            case SECONDARY_GRAY -> createPillDrawable(context, palette.secondaryBtnBg, palette.secondaryBtnPressed, radiusDp, true);
+        });
     }
 
     static TextView createInlineBadge(Context context, Palette palette, String text, boolean accent) {
@@ -1443,72 +1396,75 @@ final class HyperSettingsUi {
         }
     }
 
-    static final class ChevronView extends View {
-        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static Paint createIconPaint(Context context, int color, float widthDp) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setColor(color);
+        paint.setStrokeWidth(dpF(context, widthDp));
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        return paint;
+    }
+
+    private abstract static class PathIconView extends View {
+        private final Paint mPaint;
         private final Path mPath = new Path();
 
-        ChevronView(Context context, int color) {
+        PathIconView(Context context, int color, float widthDp) {
             super(context);
-            mPaint.setStyle(Paint.Style.STROKE);
-            mPaint.setColor(color);
-            mPaint.setStrokeWidth(dpF(context, 1.6f));
-            mPaint.setStrokeCap(Paint.Cap.ROUND);
-            mPaint.setStrokeJoin(Paint.Join.ROUND);
+            mPaint = createIconPaint(context, color, widthDp);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
         @Override
-        protected void onDraw(Canvas canvas) {
-            float w = getWidth();
-            float h = getHeight();
-            if (w <= 0f || h <= 0f) return;
-            float cx = w * 0.52f;
-            float cy = h * 0.5f;
+        protected final void onDraw(Canvas canvas) {
+            if (getWidth() <= 0 || getHeight() <= 0) return;
+            mPath.reset();
+            buildPath(mPath, getWidth(), getHeight());
+            canvas.drawPath(mPath, mPaint);
+        }
+
+        abstract void buildPath(Path path, float width, float height);
+    }
+
+    static final class ChevronView extends PathIconView {
+        ChevronView(Context context, int color) {
+            super(context, color, 1.6f);
+        }
+
+        @Override
+        void buildPath(Path path, float width, float height) {
+            float cx = width * 0.52f;
+            float cy = height * 0.5f;
             float dx = dpF(getContext(), 2.8f);
             float dy = dpF(getContext(), 4.6f);
-            mPath.reset();
-            mPath.moveTo(cx - dx, cy - dy);
-            mPath.lineTo(cx + dx, cy);
-            mPath.lineTo(cx - dx, cy + dy);
-            canvas.drawPath(mPath, mPaint);
+            path.moveTo(cx - dx, cy - dy);
+            path.lineTo(cx + dx, cy);
+            path.lineTo(cx - dx, cy + dy);
         }
     }
 
     /**
      * HyperOS 4 stacked up/down double chevron indicator for dropdown preference rows.
      */
-    static final class DropdownChevronView extends View {
-        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path mPath = new Path();
-
+    static final class DropdownChevronView extends PathIconView {
         DropdownChevronView(Context context, int color) {
-            super(context);
-            mPaint.setStyle(Paint.Style.STROKE);
-            mPaint.setColor(color);
-            mPaint.setStrokeWidth(dpF(context, 1.55f));
-            mPaint.setStrokeCap(Paint.Cap.ROUND);
-            mPaint.setStrokeJoin(Paint.Join.ROUND);
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            super(context, color, 1.55f);
         }
 
         @Override
-        protected void onDraw(Canvas canvas) {
-            float w = getWidth();
-            float h = getHeight();
-            if (w <= 0f || h <= 0f) return;
-            float cx = w * 0.5f;
-            float cy = h * 0.5f;
+        void buildPath(Path path, float width, float height) {
+            float cx = width * 0.5f;
+            float cy = height * 0.5f;
             float dx = dpF(getContext(), 3.8f);
             float dy = dpF(getContext(), 3.5f);
             float gapHalf = dpF(getContext(), 2.5f);
-            mPath.reset();
-            mPath.moveTo(cx - dx, cy - gapHalf);
-            mPath.lineTo(cx, cy - gapHalf - dy);
-            mPath.lineTo(cx + dx, cy - gapHalf);
-            mPath.moveTo(cx - dx, cy + gapHalf);
-            mPath.lineTo(cx, cy + gapHalf + dy);
-            mPath.lineTo(cx + dx, cy + gapHalf);
-            canvas.drawPath(mPath, mPaint);
+            path.moveTo(cx - dx, cy - gapHalf);
+            path.lineTo(cx, cy - gapHalf - dy);
+            path.lineTo(cx + dx, cy - gapHalf);
+            path.moveTo(cx - dx, cy + gapHalf);
+            path.lineTo(cx, cy + gapHalf + dy);
+            path.lineTo(cx + dx, cy + gapHalf);
         }
     }
 
@@ -1794,43 +1750,22 @@ final class HyperSettingsUi {
         }
     }
 
-    /**
-     * HyperOS 4 floating circular back pill button with soft diffused elevation and thin '<' chevron.
-     */
-    static final class BackArrowView extends View {
-        private static final float CIRCLE_RADIUS_DP = 20f;
-
-        private final Palette mPalette;
-        private final Paint mFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private float mRimTop = Float.NaN;
-        private float mRimBottom = Float.NaN;
-        private final Paint mIconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path mPath = new Path();
-        private float mPressFraction;
+    private abstract static class PressFeedbackView extends View {
+        private final long mPressDuration;
+        private final boolean mPressOnFocus;
         private ValueAnimator mPressAnimator;
+        float mPressFraction;
 
-        BackArrowView(Context context, Palette palette) {
+        PressFeedbackView(Context context, long pressDuration, boolean pressOnFocus) {
             super(context);
-            mPalette = palette;
-            mFillPaint.setStyle(Paint.Style.FILL);
-            mRimPaint.setStyle(Paint.Style.STROKE);
-            mRimPaint.setStrokeWidth(dpF(context, palette.dark ? 0.75f : 0.65f));
-            mShadowPaint.setStyle(Paint.Style.FILL);
-            mIconPaint.setStyle(Paint.Style.STROKE);
-            mIconPaint.setColor(palette.textPrimary);
-            mIconPaint.setStrokeWidth(dpF(context, 1.9f));
-            mIconPaint.setStrokeCap(Paint.Cap.ROUND);
-            mIconPaint.setStrokeJoin(Paint.Join.ROUND);
-            setClickable(true);
-            setFocusable(true);
+            mPressDuration = pressDuration;
+            mPressOnFocus = pressOnFocus;
         }
 
         @Override
         protected void drawableStateChanged() {
             super.drawableStateChanged();
-            float target = (isPressed() || isFocused()) && isEnabled() ? 1f : 0f;
+            float target = (isPressed() || (mPressOnFocus && isFocused())) && isEnabled() ? 1f : 0f;
             if (!ValueAnimator.areAnimatorsEnabled() || !isAttachedToWindow()) {
                 cancelPressAnimator();
                 if (mPressFraction != target) {
@@ -1844,13 +1779,54 @@ final class HyperSettingsUi {
             }
             cancelPressAnimator();
             mPressAnimator = ValueAnimator.ofFloat(mPressFraction, target);
-            mPressAnimator.setDuration(target > 0f ? 85L : 140L);
+            mPressAnimator.setDuration(target > 0f ? mPressDuration : 140L);
             mPressAnimator.setInterpolator(HYPER_EASE);
             mPressAnimator.addUpdateListener(anim -> {
                 mPressFraction = (float) anim.getAnimatedValue();
                 invalidate();
             });
             mPressAnimator.start();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            cancelPressAnimator();
+            super.onDetachedFromWindow();
+        }
+
+        private void cancelPressAnimator() {
+            if (mPressAnimator != null) {
+                mPressAnimator.cancel();
+                mPressAnimator = null;
+            }
+        }
+    }
+
+    /**
+     * HyperOS 4 floating circular back pill button with soft diffused elevation and thin '<' chevron.
+     */
+    static final class BackArrowView extends PressFeedbackView {
+        private static final float CIRCLE_RADIUS_DP = 20f;
+
+        private final Palette mPalette;
+        private final Paint mFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float mRimTop = Float.NaN;
+        private float mRimBottom = Float.NaN;
+        private final Paint mIconPaint;
+        private final Path mPath = new Path();
+
+        BackArrowView(Context context, Palette palette) {
+            super(context, 85L, true);
+            mPalette = palette;
+            mFillPaint.setStyle(Paint.Style.FILL);
+            mRimPaint.setStyle(Paint.Style.STROKE);
+            mRimPaint.setStrokeWidth(dpF(context, palette.dark ? 0.75f : 0.65f));
+            mShadowPaint.setStyle(Paint.Style.FILL);
+            mIconPaint = createIconPaint(context, palette.textPrimary, 1.9f);
+            setClickable(true);
+            setFocusable(true);
         }
 
         @Override
@@ -1919,45 +1895,18 @@ final class HyperSettingsUi {
 
             canvas.restore();
         }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            cancelPressAnimator();
-            super.onDetachedFromWindow();
-        }
-
-        private void cancelPressAnimator() {
-            if (mPressAnimator != null) {
-                mPressAnimator.cancel();
-                mPressAnimator = null;
-            }
-        }
     }
 
-    static final class CheckMarkView extends View {
-        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path mPath = new Path();
-
+    static final class CheckMarkView extends PathIconView {
         CheckMarkView(Context context, int color) {
-            super(context);
-            mPaint.setStyle(Paint.Style.STROKE);
-            mPaint.setColor(color);
-            mPaint.setStrokeWidth(dpF(context, 2.0f));
-            mPaint.setStrokeCap(Paint.Cap.ROUND);
-            mPaint.setStrokeJoin(Paint.Join.ROUND);
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            super(context, color, 2f);
         }
 
         @Override
-        protected void onDraw(Canvas canvas) {
-            float w = getWidth();
-            float h = getHeight();
-            if (w <= 0f || h <= 0f) return;
-            mPath.reset();
-            mPath.moveTo(w * 0.16f, h * 0.52f);
-            mPath.lineTo(w * 0.42f, h * 0.76f);
-            mPath.lineTo(w * 0.86f, h * 0.26f);
-            canvas.drawPath(mPath, mPaint);
+        void buildPath(Path path, float width, float height) {
+            path.moveTo(width * 0.16f, height * 0.52f);
+            path.lineTo(width * 0.42f, height * 0.76f);
+            path.lineTo(width * 0.86f, height * 0.26f);
         }
     }
 
@@ -2100,7 +2049,7 @@ final class HyperSettingsUi {
     /**
      * Authentic HyperOS 50dp x 28dp capsule switch with spring-eased glide and tactile thumb stretch.
      */
-    static final class HyperSwitchView extends View implements Checkable {
+    static final class HyperSwitchView extends PressFeedbackView implements Checkable {
         private static final float WIDTH_DP = 50f;
         private static final float HEIGHT_DP = 28f;
         private static final float THUMB_DIAMETER_DP = 22f;
@@ -2117,12 +2066,10 @@ final class HyperSettingsUi {
 
         private boolean mChecked;
         private float mProgress;
-        private float mPressFraction;
         private ValueAnimator mToggleAnimator;
-        private ValueAnimator mPressAnimator;
 
         HyperSwitchView(Context context, Palette palette) {
-            super(context);
+            super(context, 90L, false);
             mPalette = palette;
             mTrackPaint.setStyle(Paint.Style.FILL);
             mThumbPaint.setStyle(Paint.Style.FILL);
@@ -2184,32 +2131,6 @@ final class HyperSettingsUi {
         }
 
         @Override
-        protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            float target = (isPressed() && isEnabled()) ? 1f : 0f;
-            if (!ValueAnimator.areAnimatorsEnabled() || !isAttachedToWindow()) {
-                cancelPressAnimator();
-                if (mPressFraction != target) {
-                    mPressFraction = target;
-                    invalidate();
-                }
-                return;
-            }
-            if (Math.abs(mPressFraction - target) < 0.01f) {
-                return;
-            }
-            cancelPressAnimator();
-            mPressAnimator = ValueAnimator.ofFloat(mPressFraction, target);
-            mPressAnimator.setDuration(target > 0f ? 90L : 140L);
-            mPressAnimator.setInterpolator(HYPER_EASE);
-            mPressAnimator.addUpdateListener(anim -> {
-                mPressFraction = (float) anim.getAnimatedValue();
-                invalidate();
-            });
-            mPressAnimator.start();
-        }
-
-        @Override
         protected void onDraw(Canvas canvas) {
             float width = getWidth();
             float height = getHeight();
@@ -2259,7 +2180,6 @@ final class HyperSettingsUi {
         @Override
         protected void onDetachedFromWindow() {
             cancelToggleAnimator();
-            cancelPressAnimator();
             super.onDetachedFromWindow();
         }
 
@@ -2267,13 +2187,6 @@ final class HyperSettingsUi {
             if (mToggleAnimator != null) {
                 mToggleAnimator.cancel();
                 mToggleAnimator = null;
-            }
-        }
-
-        private void cancelPressAnimator() {
-            if (mPressAnimator != null) {
-                mPressAnimator.cancel();
-                mPressAnimator = null;
             }
         }
     }
