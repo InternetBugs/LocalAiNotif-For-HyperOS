@@ -517,18 +517,13 @@ public final class AboutActivity extends Activity {
 
     private void refreshConfigAndProbe(boolean allowPing) {
         new Thread(() -> {
-            Bundle config = null;
-            try {
-                config = getContentResolver().call(HyperSettingsUi.PROVIDER, "get_config", null, null);
-            } catch (RuntimeException ignored) {
-            }
-            Bundle finalConfig = config;
+            Bundle config = HyperSettingsUi.callGetConfig(this);
             ModelCatalog.ActiveSize size = ModelCatalog.ActiveSize.read(config);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (finalConfig != null) {
+                if (config != null) {
                     mActiveSize = size;
-                    applyConfigBundle(finalConfig, false);
+                    applyConfigBundle(config, false);
                 } else {
                     renderModuleStatus();
                     renderModelStatus();

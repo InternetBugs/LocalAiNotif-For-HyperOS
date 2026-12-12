@@ -79,6 +79,14 @@ final class HyperSettingsUi {
         return label != null && label.length() > 0 ? label.toString() : "端侧AI通知总结 For HyperOS";
     }
 
+    static Bundle callGetConfig(Context context) {
+        try {
+            return context.getContentResolver().call(PROVIDER, "get_config", null, null);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
     static Bundle callSetConfig(Context context, Bundle delta) {
         try {
             Bundle result = context.getContentResolver().call(PROVIDER, Config.METHOD_SET_CONFIG, null, delta);
@@ -173,176 +181,52 @@ final class HyperSettingsUi {
         final int previewNebulaLinePrimary;
         final int previewNebulaLineSecondary;
 
-        private Palette(
-                boolean dark,
-                int background,
-                int cardBackground,
-                int cardPressed,
-                int dialogBackground,
-                int textPrimary,
-                int textSecondary,
-                int textTertiary,
-                int accent,
-                int accentPressed,
-                int accentSoftBg,
-                int accentSoftPressed,
-                int secondaryBtnBg,
-                int secondaryBtnPressed,
-                int statusReady,
-                int statusReadyBg,
-                int statusWarn,
-                int statusWarnBg,
-                int danger,
-                int dangerSoftBg,
-                int dangerSoftPressed,
-                int switchOffTrack,
-                int switchThumb,
-                int divider,
-                int previewStageBg,
-                int previewStageBorder,
-                int previewNormalCard,
-                int previewNormalIcon,
-                int previewSkeletonPrimary,
-                int previewSkeletonSecondary,
-                int previewNebulaCyan,
-                int previewNebulaAzure,
-                int previewNebulaViolet,
-                int previewNebulaMoon,
-                int previewNebulaCard,
-                int previewNebulaBadgeText,
-                int previewNebulaPillBg,
-                int previewNebulaIconBg,
-                int previewNebulaLinePrimary,
-                int previewNebulaLineSecondary) {
+        private Palette(boolean dark) {
             this.dark = dark;
-            this.background = background;
-            this.cardBackground = cardBackground;
-            this.cardPressed = cardPressed;
-            this.dialogBackground = dialogBackground;
-            this.textPrimary = textPrimary;
-            this.textSecondary = textSecondary;
-            this.textTertiary = textTertiary;
-            this.accent = accent;
-            this.accentPressed = accentPressed;
-            this.accentSoftBg = accentSoftBg;
-            this.accentSoftPressed = accentSoftPressed;
-            this.secondaryBtnBg = secondaryBtnBg;
-            this.secondaryBtnPressed = secondaryBtnPressed;
-            this.statusReady = statusReady;
-            this.statusReadyBg = statusReadyBg;
-            this.statusWarn = statusWarn;
-            this.statusWarnBg = statusWarnBg;
-            this.danger = danger;
-            this.dangerSoftBg = dangerSoftBg;
-            this.dangerSoftPressed = dangerSoftPressed;
-            this.switchOffTrack = switchOffTrack;
-            this.switchThumb = switchThumb;
-            this.divider = divider;
-            this.previewStageBg = previewStageBg;
-            this.previewStageBorder = previewStageBorder;
-            this.previewNormalCard = previewNormalCard;
-            this.previewNormalIcon = previewNormalIcon;
-            this.previewSkeletonPrimary = previewSkeletonPrimary;
-            this.previewSkeletonSecondary = previewSkeletonSecondary;
-            this.previewNebulaCyan = previewNebulaCyan;
-            this.previewNebulaAzure = previewNebulaAzure;
-            this.previewNebulaViolet = previewNebulaViolet;
-            this.previewNebulaMoon = previewNebulaMoon;
-            this.previewNebulaCard = previewNebulaCard;
-            this.previewNebulaBadgeText = previewNebulaBadgeText;
-            this.previewNebulaPillBg = previewNebulaPillBg;
-            this.previewNebulaIconBg = previewNebulaIconBg;
-            this.previewNebulaLinePrimary = previewNebulaLinePrimary;
-            this.previewNebulaLineSecondary = previewNebulaLineSecondary;
+            background = dark ? 0xFF000000 : 0xFFF7F7F7;
+            cardBackground = dark ? 0xFF1F1F1F : 0xFFFFFFFF;
+            cardPressed = dark ? 0xFF2B2B2B : 0xFFEDEDED;
+            dialogBackground = dark ? 0xFF242424 : 0xFFFFFFFF;
+            textPrimary = dark ? 0xE6FFFFFF : 0xE6000000;
+            textSecondary = dark ? 0x8CFFFFFF : 0x8C000000;
+            textTertiary = dark ? 0x66FFFFFF : 0x66000000;
+            accent = dark ? 0xFF277AF7 : 0xFF3482FF;
+            accentPressed = dark ? 0xFF1E67D6 : 0xFF2370EB;
+            accentSoftBg = dark ? 0x26277AF7 : 0x1F3482FF;
+            accentSoftPressed = dark ? 0x3D277AF7 : 0x333482FF;
+            secondaryBtnBg = dark ? 0xFF2E2E30 : 0xFFF0F2F5;
+            secondaryBtnPressed = dark ? 0xFF3C3C3E : 0xFFE2E6EC;
+            statusReady = dark ? 0xFF34C77B : 0xFF19A866;
+            statusReadyBg = dark ? 0x2134C77B : 0x1719A866;
+            statusWarn = dark ? 0xFFFFD484 : 0xFFC9860D;
+            statusWarnBg = dark ? 0x26F4C15C : 0x1FF4C15C;
+            danger = dark ? 0xFFFF5C58 : 0xFFE53935;
+            dangerSoftBg = dark ? 0x24FF5C58 : 0x14E53935;
+            dangerSoftPressed = dark ? 0x38FF5C58 : 0x24E53935;
+            switchOffTrack = dark ? 0xFF3E3E3E : 0xFFE0E0E0;
+            switchThumb = 0xFFFFFFFF;
+            divider = dark ? 0x1AFFFFFF : 0x14000000;
+
+            previewStageBg = dark ? 0xFF121212 : 0xFFF2F3F5;
+            previewStageBorder = dark ? 0x14FFFFFF : 0x0D000000;
+            previewNormalCard = dark ? 0xFF232323 : 0xFFFFFFFF;
+            previewNormalIcon = dark ? 0xFF343434 : 0xFFE5E7EB;
+            previewSkeletonPrimary = dark ? 0xFF474747 : 0xFFD0D4DC;
+            previewSkeletonSecondary = dark ? 0xFF343434 : 0xFFE7E9EE;
+            previewNebulaCyan = dark ? 0xFF5CE1FF : 0xFF1CA3EC;
+            previewNebulaAzure = dark ? 0xFF3D8BFF : 0xFF2B75F0;
+            previewNebulaViolet = dark ? 0xFFA17DFF : 0xFF7458F2;
+            previewNebulaMoon = dark ? 0xFFEDF6FF : 0xFFD6E9FF;
+            previewNebulaCard = dark ? 0xFF1C2230 : 0xFFFFFFFF;
+            previewNebulaBadgeText = dark ? 0xFFDCEEFF : 0xFF1F4ED8;
+            previewNebulaPillBg = dark ? 0x2B5CE1FF : 0x1A2B75F0;
+            previewNebulaIconBg = dark ? 0x2B5CE1FF : 0x1C2B75F0;
+            previewNebulaLinePrimary = dark ? 0xB0D8EEFF : 0x80203A6E;
+            previewNebulaLineSecondary = dark ? 0x57BBD9FF : 0x42203A6E;
         }
 
         static Palette of(boolean dark) {
-            if (dark) {
-                return new Palette(
-                        true,
-                        0xFF000000, // HyperOS OLED black canvas
-                        0xFF1F1F1F, // HyperOS elevated dark card
-                        0xFF2B2B2B, // HyperOS dark pressed surface
-                        0xFF242424, // HyperOS floating dark dialog
-                        0xE6FFFFFF, // Primary ink (prevents OLED halation)
-                        0x8CFFFFFF, // Secondary summary / footer ink
-                        0x66FFFFFF, // Tertiary subtle ink
-                        0xFF277AF7, // HyperOS dark calibrated accent blue
-                        0xFF1E67D6, // Accent pressed
-                        0x26277AF7, // Soft blue pill fill
-                        0x3D277AF7, // Soft blue pill pressed
-                        0xFF2E2E30, // Secondary pill button fill
-                        0xFF3C3C3E, // Secondary pill button pressed
-                        0xFF34C77B, // Status ready green
-                        0x2134C77B, // Status ready pill bg
-                        0xFFFFD484, // Status warning amber
-                        0x26F4C15C, // Status warning pill bg
-                        0xFFFF5C58, // Destructive red
-                        0x24FF5C58, // Destructive soft bg
-                        0x38FF5C58, // Destructive soft pressed
-                        0xFF3E3E3E, // Switch OFF track
-                        0xFFFFFFFF, // Switch thumb
-                        0x1AFFFFFF, // Subtle hairline divider
-                        0xFF121212, // Schematic stage fill
-                        0x14FFFFFF, // Schematic stage hairline border
-                        0xFF232323, // Ordinary notification card
-                        0xFF343434, // Ordinary icon squircle
-                        0xFF474747, // Ordinary skeleton title
-                        0xFF343434, // Ordinary skeleton body
-                        0xFF5CE1FF, // Nebula Sky Cyan
-                        0xFF3D8BFF, // Nebula Azure Core
-                        0xFFA17DFF, // Nebula Ice Violet
-                        0xFFEDF6FF, // Nebula Moon White
-                        0xFF1C2230, // Priority card cool tinted glass
-                        0xFFDCEEFF, // Nebula label ink
-                        0x2B5CE1FF, // Nebula soft pill background
-                        0x2B5CE1FF, // Nebula icon soft badge
-                        0xB0D8EEFF, // Priority skeleton primary
-                        0x57BBD9FF  // Priority skeleton secondary
-                );
-            }
-            return new Palette(
-                    false,
-                    0xFFF7F7F7, // HyperOS signature light gray canvas
-                    0xFFFFFFFF, // Crisp flat white card
-                    0xFFEDEDED, // HyperOS soft pressed surface
-                    0xFFFFFFFF, // HyperOS floating light dialog
-                    0xE6000000, // Primary ink
-                    0x8C000000, // Secondary summary / footer ink
-                    0x66000000, // Tertiary subtle ink
-                    0xFF3482FF, // HyperOS official system blue
-                    0xFF2370EB, // Accent pressed
-                    0x1F3482FF, // Soft blue pill fill (crisp HyperOS light tint)
-                    0x333482FF, // Soft blue pill pressed
-                    0xFFF0F2F5, // Secondary pill button fill
-                    0xFFE2E6EC, // Secondary pill button pressed
-                    0xFF19A866, // Status ready green
-                    0x1719A866, // Status ready pill bg
-                    0xFFC9860D, // Status warning amber
-                    0x1FF4C15C, // Status warning pill bg
-                    0xFFE53935, // Destructive red
-                    0x14E53935, // Destructive soft bg
-                    0x24E53935, // Destructive soft pressed
-                    0xFFE0E0E0, // Switch OFF track
-                    0xFFFFFFFF, // Switch thumb
-                    0x14000000, // Subtle hairline divider
-                    0xFFF2F3F5, // Schematic stage fill
-                    0x0D000000, // Schematic stage hairline border
-                    0xFFFFFFFF, // Ordinary notification card
-                    0xFFE5E7EB, // Ordinary icon squircle
-                    0xFFD0D4DC, // Ordinary skeleton title
-                    0xFFE7E9EE, // Ordinary skeleton body
-                    0xFF1CA3EC, // Nebula Deep Sky Cyan
-                    0xFF2B75F0, // Nebula HyperOS Azure
-                    0xFF7458F2, // Nebula Crisp Ice Violet
-                    0xFFD6E9FF, // Nebula Frosted Moon Highlight
-                    0xFFFFFFFF, // Priority card crisp white surface
-                    0xFF1F4ED8, // Nebula label ink
-                    0x1A2B75F0, // Nebula soft pill background
-                    0x1C2B75F0, // Nebula icon soft badge
-                    0x80203A6E, // Priority skeleton primary
-                    0x42203A6E  // Priority skeleton secondary
-            );
+            return new Palette(dark);
         }
     }
 
@@ -726,12 +610,22 @@ final class HyperSettingsUi {
         final TextView title;
         final TextView summary;
         final HyperSwitchView toggle;
+        private boolean mBusy;
 
         SwitchRowParts(LinearLayout row, TextView title, TextView summary, HyperSwitchView toggle) {
             this.row = row;
             this.title = title;
             this.summary = summary;
             this.toggle = toggle;
+        }
+
+        boolean isBusy() {
+            return mBusy;
+        }
+
+        void setBusy(boolean busy) {
+            mBusy = busy;
+            row.setClickable(!busy);
         }
     }
 
@@ -2569,8 +2463,66 @@ final class HyperSettingsUi {
         }
     }
 
+    private abstract static class OneShotPreviewView extends PreviewView {
+        private final long mEffectDuration;
+        private ValueAnimator mEffectAnimator;
+        float mEffectProgress;
+        float mEffectBoost;
+
+        OneShotPreviewView(Context context, Palette palette, float stageHeightDp, long effectDuration) {
+            super(context, palette, stageHeightDp);
+            mEffectDuration = effectDuration;
+        }
+
+        abstract void rebuildShaders();
+
+        @Override
+        protected final void onGlowStyleChanged(boolean replayDemo) {
+            rebuildSparkle(mPalette);
+            rebuildShaders();
+            if (replayDemo && mEnabled) startEffect();
+        }
+
+        final void setPreviewEnabled(boolean enabled, boolean animate) {
+            setPreviewEnabled(enabled, animate, this::startEffect, this::cancelSecondaryAnimator);
+        }
+
+        private void startEffect() {
+            if (!ValueAnimator.areAnimatorsEnabled() || !isAttachedToWindow()) return;
+            cancelSecondaryAnimator();
+            mEffectAnimator = ValueAnimator.ofFloat(0f, 1f);
+            mEffectAnimator.setDuration(mEffectDuration);
+            mEffectAnimator.setInterpolator(HYPER_EASE);
+            mEffectAnimator.addUpdateListener(anim -> {
+                mEffectProgress = (float) anim.getAnimatedValue();
+                mEffectBoost = NebulaSummaryVisuals.smoothEnvelope(mEffectProgress, 0.24f);
+                invalidate();
+            });
+            mEffectAnimator.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    resetEffect();
+                    invalidate();
+                }
+            });
+            mEffectAnimator.start();
+        }
+
+        @Override
+        protected final void cancelSecondaryAnimator() {
+            if (mEffectAnimator != null) mEffectAnimator.cancel();
+            resetEffect();
+        }
+
+        private void resetEffect() {
+            mEffectAnimator = null;
+            mEffectProgress = 0f;
+            mEffectBoost = 0f;
+        }
+    }
+
     /** Shared Wave Wash & inline AI badge base for {@link SummaryPreviewView} and {@link RecapPreviewView}. */
-    private abstract static class WashPreviewView extends PreviewView {
+    private abstract static class WashPreviewView extends OneShotPreviewView {
         final Paint mBadgeTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint mGlintTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint mWavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -2578,13 +2530,10 @@ final class HyperSettingsUi {
 
         LinearGradient badge, sparkleBadge, sheen, hairline;
         Shader wave;
-        float mWashProgress;
-        float mWashBoost;
-        private ValueAnimator mWashAnimator;
 
         WashPreviewView(Context context, Palette palette, float stageHeightDp) {
-            super(context, palette, stageHeightDp);
-            rebuildWashShaders();
+            super(context, palette, stageHeightDp, 780L);
+            rebuildShaders();
             mWavePaint.setStyle(Paint.Style.FILL);
             mBadgeTextPaint.setTypeface(typeface(600));
             mBadgeTextPaint.setTextSize(dpF(context, 9.2f));
@@ -2594,54 +2543,13 @@ final class HyperSettingsUi {
             mGlintTextPaint.setLetterSpacing(0.015f);
         }
 
-        private void rebuildWashShaders() {
+        @Override
+        final void rebuildShaders() {
             badge = NebulaSummaryVisuals.createHorizontalBadgeGradient(0, 1, mPalette.dark, mXiaoAiGlow);
             sparkleBadge = NebulaSummaryVisuals.createHorizontalBadgeGradient(0, 1, mPalette.dark, mXiaoAiGlow);
             sheen = NebulaSummaryVisuals.createGlintSheenGradient(1, mPalette.dark, mXiaoAiGlow);
             hairline = NebulaSummaryVisuals.createHairlineGradient(0, 1, mPalette.dark, mXiaoAiGlow);
             wave = NebulaSummaryVisuals.createFeatheredWaveShader(1, 0, 1, mPalette.dark, mXiaoAiGlow);
-        }
-
-        @Override
-        protected void onGlowStyleChanged(boolean replayDemo) {
-            rebuildSparkle(mPalette);
-            rebuildWashShaders();
-            if (replayDemo && mEnabled) {
-                startPreviewWash();
-            }
-        }
-
-        final void startPreviewWash() {
-            if (!ValueAnimator.areAnimatorsEnabled() || !isAttachedToWindow()) return;
-            cancelSecondaryAnimator();
-            mWashAnimator = ValueAnimator.ofFloat(0f, 1f);
-            mWashAnimator.setDuration(780L);
-            mWashAnimator.setInterpolator(HYPER_EASE);
-            mWashAnimator.addUpdateListener(anim -> {
-                mWashProgress = (float) anim.getAnimatedValue();
-                mWashBoost = NebulaSummaryVisuals.smoothEnvelope(mWashProgress, 0.24f);
-                invalidate();
-            });
-            mWashAnimator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    mWashProgress = 0f;
-                    mWashBoost = 0f;
-                    mWashAnimator = null;
-                    invalidate();
-                }
-            });
-            mWashAnimator.start();
-        }
-
-        @Override
-        protected final void cancelSecondaryAnimator() {
-            if (mWashAnimator != null) {
-                mWashAnimator.cancel();
-                mWashAnimator = null;
-            }
-            mWashProgress = 0f;
-            mWashBoost = 0f;
         }
 
         final float drawInlineBadgePrefix(Canvas canvas, float textLeft, float lineMidY,
@@ -2652,14 +2560,14 @@ final class HyperSettingsUi {
             if (singleSparkle) {
                 sparkleW = NebulaSummaryVisuals.drawSingleSparkle(
                         canvas, textLeft, lineMidY, sparkleR, mPalette.dark, mXiaoAiGlow,
-                        s, mWashBoost,
+                        s, mEffectBoost,
                         line(sparkleBadge, textLeft, lineMidY - sparkleR,
                                 textLeft + NebulaSummaryVisuals.singleSparkleWidth(sparkleR), lineMidY + sparkleR),
                         mFillPaint, mSparklePath);
             } else {
                 sparkleW = NebulaSummaryVisuals.drawDualSparkle(
                         canvas, textLeft, lineMidY, sparkleR, mPalette.dark, mXiaoAiGlow,
-                        s, mWashBoost,
+                        s, mEffectBoost,
                         line(sparkleBadge, textLeft, lineMidY - sparkleR,
                                 textLeft + NebulaSummaryVisuals.dualSparkleWidth(sparkleR), lineMidY + sparkleR),
                         mFillPaint, mSparklePath);
@@ -2674,11 +2582,11 @@ final class HyperSettingsUi {
             canvas.drawText(label, labelX, labelBase, mBadgeTextPaint);
             mBadgeTextPaint.setShader(null);
 
-            if (mWashBoost > 0.01f) {
+            if (mEffectBoost > 0.01f) {
                 float sheenW = Math.max(dpF(getContext(), 18f), labelW * 0.7f);
-                float sheenLeft = (textLeft - sheenW) + (sparkleW + labelW + sheenW * 2f) * mWashProgress;
+                float sheenLeft = (textLeft - sheenW) + (sparkleW + labelW + sheenW * 2f) * mEffectProgress;
                 mGlintTextPaint.setShader(line(sheen, sheenLeft, 0, sheenLeft + sheenW, 0));
-                mGlintTextPaint.setAlpha(NebulaSummaryVisuals.clamp255(Math.round(255f * mWashBoost * s)));
+                mGlintTextPaint.setAlpha(NebulaSummaryVisuals.clamp255(Math.round(255f * mEffectBoost * s)));
                 canvas.drawText(label, labelX, labelBase, mGlintTextPaint);
                 mGlintTextPaint.setShader(null);
             }
@@ -2700,14 +2608,14 @@ final class HyperSettingsUi {
 
         final void drawPreviewWash(Canvas canvas, float textLeft, float textRight,
                 float zoneTop, float zoneBot, float s) {
-            if (s <= 0.10f || mWashBoost <= 0.01f) return;
+            if (s <= 0.10f || mEffectBoost <= 0.01f) return;
             float textMaxW = Math.max(0f, textRight - textLeft);
             float bandW = Math.max(dpF(getContext(), 44f), textMaxW * 0.38f);
-            float waveX = (textLeft - bandW * 0.35f) + (textMaxW + bandW * 0.7f) * mWashProgress;
+            float waveX = (textLeft - bandW * 0.35f) + (textMaxW + bandW * 0.7f) * mEffectProgress;
             NebulaSummaryVisuals.drawTiltedNebulaWave(
                     canvas, textLeft - dpF(getContext(), 2f), zoneTop,
                     textRight + dpF(getContext(), 2f), zoneBot,
-                    waveX, bandW, mWashBoost * s, mPalette.dark, wave, mShaderMatrix, mWavePaint);
+                    waveX, bandW, mEffectBoost * s, mPalette.dark, wave, mShaderMatrix, mWavePaint);
         }
     }
 
@@ -2726,10 +2634,6 @@ final class HyperSettingsUi {
             super(context, palette, 166f);
             mCountPaint.setTypeface(typeface(500));
             mCountPaint.setTextSize(dpF(context, 9.4f));
-        }
-
-        void setSummaryEnabled(boolean enabled, boolean animate) {
-            setPreviewEnabled(enabled, animate, this::startPreviewWash, this::cancelSecondaryAnimator);
         }
 
         @Override
@@ -2916,10 +2820,6 @@ final class HyperSettingsUi {
             super(context, palette, 166f);
         }
 
-        void setRecapEnabled(boolean enabled, boolean animate) {
-            setPreviewEnabled(enabled, animate, this::startPreviewWash, this::cancelSecondaryAnimator);
-        }
-
         @Override
         protected void onDraw(Canvas canvas) {
             float totalW = getWidth();
@@ -3030,7 +2930,7 @@ final class HyperSettingsUi {
      * Apple Intelligence-inspired unified merged card with internal hairlines, shared bottom
      * "[Apple Intelligence 7-lobe icon] 重要通知" Footer, and crisp perimeter-only dual-style glow.
      */
-    static final class PriorityPreviewView extends PreviewView {
+    static final class PriorityPreviewView extends OneShotPreviewView {
         private static final String PRIORITY_LABEL = "重要通知";
         private static final float[] RIM_STOPS = {0f, 0.25f, 0.50f, 0.75f, 1f};
         private static final float[] COMET_STOPS = {0f, 0.68f, 0.80f, 0.88f, 0.95f, 1f};
@@ -3043,12 +2943,9 @@ final class HyperSettingsUi {
         private final Paint mTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path mAppleLogoPath = new Path();
         private SweepGradient cardRim, aura, comet;
-        private float mShimmerProgress;
-        private float mShimmerBoost;
-        private ValueAnimator mShimmerAnimator;
 
         PriorityPreviewView(Context context, Palette palette) {
-            super(context, palette, 216f);
+            super(context, palette, 216f, 1250L);
             rebuildShaders();
             mStrokePaint.setStrokeJoin(Paint.Join.ROUND);
             mAuraPaint.setStyle(Paint.Style.STROKE);
@@ -3057,7 +2954,8 @@ final class HyperSettingsUi {
             mTextPaint.setTextSize(dpF(context, 9.8f));
         }
 
-        private void rebuildShaders() {
+        @Override
+        void rebuildShaders() {
             boolean dark = mPalette.dark;
             if (mXiaoAiGlow) {
                 int orange = dark ? 0xFFFF9E57 : GlowStyle.XIAOAI_LIGHT_ORANGE;
@@ -3088,52 +2986,6 @@ final class HyperSettingsUi {
                 comet = new SweepGradient(0, 0, new int[]{0, 0, withAlpha(cyan, .74f),
                         withAlpha(0xFFFFFFFF, .95f), withAlpha(violet, .72f), 0}, COMET_STOPS);
             }
-        }
-
-        @Override
-        protected void onGlowStyleChanged(boolean replayDemo) {
-            rebuildSparkle(mPalette);
-            rebuildShaders();
-            if (replayDemo && mEnabled) {
-                startPreviewShimmer();
-            }
-        }
-
-        void setPriorityEnabled(boolean enabled, boolean animate) {
-            setPreviewEnabled(enabled, animate, this::startPreviewShimmer, this::cancelSecondaryAnimator);
-        }
-
-        private void startPreviewShimmer() {
-            if (!ValueAnimator.areAnimatorsEnabled() || !isAttachedToWindow()) return;
-            cancelSecondaryAnimator();
-            mShimmerAnimator = ValueAnimator.ofFloat(0f, 1f);
-            mShimmerAnimator.setDuration(1250L);
-            mShimmerAnimator.setInterpolator(HYPER_EASE);
-            mShimmerAnimator.addUpdateListener(anim -> {
-                mShimmerProgress = (float) anim.getAnimatedValue();
-                mShimmerBoost = NebulaSummaryVisuals.smoothEnvelope(mShimmerProgress, 0.24f);
-                invalidate();
-            });
-            mShimmerAnimator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    mShimmerProgress = 0f;
-                    mShimmerBoost = 0f;
-                    mShimmerAnimator = null;
-                    invalidate();
-                }
-            });
-            mShimmerAnimator.start();
-        }
-
-        @Override
-        protected void cancelSecondaryAnimator() {
-            if (mShimmerAnimator != null) {
-                mShimmerAnimator.cancel();
-                mShimmerAnimator = null;
-            }
-            mShimmerProgress = 0f;
-            mShimmerBoost = 0f;
         }
 
         @Override
@@ -3191,7 +3043,7 @@ final class HyperSettingsUi {
                 buildSquirclePath(mRect, cardRadius, mCardPath);
                 float cx = mRect.centerX();
                 float cy = mRect.centerY();
-                float rot = -28f + mShimmerProgress * 360f;
+                float rot = -28f + mEffectProgress * 360f;
 
                 // 1a. Crisp Figma-calibrated Gaussian-feathered outer halo purely outside card
                 int haloSaved = canvas.save();
@@ -3199,7 +3051,7 @@ final class HyperSettingsUi {
                 mAuraPaint.setShader(sweep(aura, cx, cy, rot));
                 float[] alphas = mPalette.dark ? AURA_ALPHAS_DARK : AURA_ALPHAS_LIGHT;
                 for (int i = 0; i < AURA_WIDTHS_DP.length; i++) {
-                    float a = alphas[i] * (1f + 0.45f * mShimmerBoost) * p;
+                    float a = alphas[i] * (1f + 0.45f * mEffectBoost) * p;
                     mAuraPaint.setStrokeWidth(dpF(getContext(), AURA_WIDTHS_DP[i]));
                     mAuraPaint.setAlpha(Math.min(255, Math.round(a * 255f)));
                     canvas.drawPath(mCardPath, mAuraPaint);
@@ -3241,11 +3093,11 @@ final class HyperSettingsUi {
                 ReduceInterruptions.drawAppleIntelMono(
                         canvas, lineL, footerCenterY - logoSize * 0.5f, logoSize,
                         mIconPaint, 1.85f, mAppleLogoPath);
-                if (mShimmerBoost > 0.01f) {
+                if (mEffectBoost > 0.01f) {
                     int glint = mXiaoAiGlow
                             ? (mPalette.dark ? 0xFFFFB28A : 0xFFE53882)
                             : (mPalette.dark ? 0xFF8BEAFF : 0xFF3D8BFF);
-                    mIconPaint.setColor(withAlpha(glint, 0.55f * mShimmerBoost * p));
+                    mIconPaint.setColor(withAlpha(glint, 0.55f * mEffectBoost * p));
                     ReduceInterruptions.drawAppleIntelMono(
                             canvas, lineL, footerCenterY - logoSize * 0.5f, logoSize,
                             mIconPaint, 2.0f, mAppleLogoPath);
@@ -3263,7 +3115,7 @@ final class HyperSettingsUi {
                 buildSquirclePath(mRect, Math.max(0f, cardRadius - rimInset), mCardPath);
                 float cx = mRect.centerX();
                 float cy = mRect.centerY();
-                float rot = -28f + mShimmerProgress * 360f;
+                float rot = -28f + mEffectProgress * 360f;
 
                 mStrokePaint.setAlpha(Math.round(255 * p));
                 mStrokePaint.setShader(sweep(cardRim, cx, cy, rot));
@@ -3275,9 +3127,9 @@ final class HyperSettingsUi {
                 mStrokePaint.setStrokeWidth(dpF(getContext(), 0.45f));
                 canvas.drawPath(mCardPath, mStrokePaint);
 
-                if (mShimmerBoost > 0.01f) {
-                    mStrokePaint.setAlpha(Math.round(255 * p * mShimmerBoost));
-                    mStrokePaint.setShader(sweep(comet, cx, cy, -110f + mShimmerProgress * 360f));
+                if (mEffectBoost > 0.01f) {
+                    mStrokePaint.setAlpha(Math.round(255 * p * mEffectBoost));
+                    mStrokePaint.setShader(sweep(comet, cx, cy, -110f + mEffectProgress * 360f));
                     mStrokePaint.setStrokeWidth(dpF(getContext(), 1.5f));
                     canvas.drawPath(mCardPath, mStrokePaint);
                 }
@@ -3793,7 +3645,7 @@ final class HyperSettingsUi {
      * fold and tuck into the native-style "推广通知" entrance bar with a mini app icon strip,
      * Nebula sparkle badge, rounded chevron, and a one-shot Nebula sheen sweep when toggled ON.
      */
-    static final class PromotionPreviewView extends PreviewView {
+    static final class PromotionPreviewView extends OneShotPreviewView {
         private static final String AD_TAG_LABEL = "推广";
 
         private final Paint mTagPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -3805,12 +3657,9 @@ final class HyperSettingsUi {
         private final LinearGradient divider;
         private LinearGradient dividerGlow, rim;
         private Shader wave;
-        private float mSweepProgress;
-        private float mSweepBoost;
-        private ValueAnimator mSweepAnimator;
 
         PromotionPreviewView(Context context, Palette palette) {
-            super(context, palette, 172f);
+            super(context, palette, 172f, 760L);
             divider = linear(null, 0, palette.dark ? 0x33FFFFFF : 0x1F000000, 0);
             rebuildShaders();
             mWavePaint.setStyle(Paint.Style.FILL);
@@ -3820,7 +3669,8 @@ final class HyperSettingsUi {
             mTitlePaint.setTextSize(dpF(context, 10.0f));
         }
 
-        private void rebuildShaders() {
+        @Override
+        void rebuildShaders() {
             boolean dark = mPalette.dark;
             if (mXiaoAiGlow) {
                 dividerGlow = linear(null, 0,
@@ -3836,52 +3686,6 @@ final class HyperSettingsUi {
                         withAlpha(mPalette.previewNebulaAzure, .56f), withAlpha(mPalette.previewNebulaViolet, .64f));
             }
             wave = NebulaSummaryVisuals.createFeatheredWaveShader(1, 0, 1, dark, mXiaoAiGlow);
-        }
-
-        @Override
-        protected void onGlowStyleChanged(boolean replayDemo) {
-            rebuildSparkle(mPalette);
-            rebuildShaders();
-            if (replayDemo && mEnabled) {
-                startPreviewSweep();
-            }
-        }
-
-        void setPromotionEnabled(boolean enabled, boolean animate) {
-            setPreviewEnabled(enabled, animate, this::startPreviewSweep, this::cancelSecondaryAnimator);
-        }
-
-        private void startPreviewSweep() {
-            if (!ValueAnimator.areAnimatorsEnabled() || !isAttachedToWindow()) return;
-            cancelSecondaryAnimator();
-            mSweepAnimator = ValueAnimator.ofFloat(0f, 1f);
-            mSweepAnimator.setDuration(760L);
-            mSweepAnimator.setInterpolator(HYPER_EASE);
-            mSweepAnimator.addUpdateListener(anim -> {
-                mSweepProgress = (float) anim.getAnimatedValue();
-                mSweepBoost = NebulaSummaryVisuals.smoothEnvelope(mSweepProgress, 0.24f);
-                invalidate();
-            });
-            mSweepAnimator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    mSweepProgress = 0f;
-                    mSweepBoost = 0f;
-                    mSweepAnimator = null;
-                    invalidate();
-                }
-            });
-            mSweepAnimator.start();
-        }
-
-        @Override
-        protected void cancelSecondaryAnimator() {
-            if (mSweepAnimator != null) {
-                mSweepAnimator.cancel();
-                mSweepAnimator = null;
-            }
-            mSweepProgress = 0f;
-            mSweepBoost = 0f;
         }
 
         @Override
@@ -3936,14 +3740,14 @@ final class HyperSettingsUi {
                 float divInset = dpF(getContext(), 16f);
                 float dl = left + divInset;
                 float dr = right - divInset;
-                mStrokePaint.setAlpha(Math.round(255 * p * (1 - mSweepBoost)));
+                mStrokePaint.setAlpha(Math.round(255 * p * (1 - mEffectBoost)));
                 mStrokePaint.setStrokeCap(Paint.Cap.ROUND);
                 mStrokePaint.setStrokeWidth(dpF(getContext(), 0.75f));
                 mStrokePaint.setShader(line(divider, dl, divY, dr, divY));
                 canvas.drawLine(dl, divY, dr, divY, mStrokePaint);
-                if (mSweepBoost > 0) {
+                if (mEffectBoost > 0) {
                     mStrokePaint.setShader(line(dividerGlow, dl, divY, dr, divY));
-                    mStrokePaint.setAlpha(Math.round(255 * p * mSweepBoost));
+                    mStrokePaint.setAlpha(Math.round(255 * p * mEffectBoost));
                     canvas.drawLine(dl, divY, dr, divY, mStrokePaint);
                 }
                 mStrokePaint.setShader(null);
@@ -4081,9 +3885,9 @@ final class HyperSettingsUi {
 
             mStrokePaint.setAlpha(255);
             mStrokePaint.setStrokeWidth(dpF(getContext(), 0.85f));
-            if (mSweepBoost > 0.02f) {
+            if (mEffectBoost > 0.02f) {
                 mStrokePaint.setShader(line(rim, left, top, right, bottom));
-                mStrokePaint.setAlpha(Math.round(255 * (.21875f + .78125f * mSweepBoost) * alpha));
+                mStrokePaint.setAlpha(Math.round(255 * (.21875f + .78125f * mEffectBoost) * alpha));
             } else {
                 mStrokePaint.setShader(null);
                 mStrokePaint.setColor(withAlpha(mPalette.previewStageBorder, alpha * 1.25f));
@@ -4103,7 +3907,7 @@ final class HyperSettingsUi {
             canvas.drawPath(mIconPath, mFillPaint);
 
             drawGradientSparkle(canvas, iconLeft + iconSize * 0.5f, cy,
-                    dpF(getContext(), 4.3f), alpha, mSweepBoost * 0.7f);
+                    dpF(getContext(), 4.3f), alpha, mEffectBoost * 0.7f);
 
             float labelX = iconLeft + iconSize + dpF(getContext(), 8.5f);
             mTitlePaint.setColor(withAlpha(mPalette.textPrimary, alpha * 0.92f));
@@ -4136,15 +3940,15 @@ final class HyperSettingsUi {
             drawMiniAppIcon(canvas, mini1Left, miniTop, miniSize, miniRadius, alpha, true);
             drawMiniAppIcon(canvas, mini2Left, miniTop, miniSize, miniRadius, alpha, false);
 
-            if (mSweepBoost > 0.01f) {
+            if (mEffectBoost > 0.01f) {
                 float barW = right - left;
                 float bandW = Math.max(dpF(getContext(), 48f), barW * 0.36f);
-                float waveX = (left - bandW * 0.35f) + (barW + bandW * 0.7f) * mSweepProgress;
+                float waveX = (left - bandW * 0.35f) + (barW + bandW * 0.7f) * mEffectProgress;
                 int saved = canvas.save();
                 canvas.clipPath(mCardPath);
                 NebulaSummaryVisuals.drawTiltedNebulaWave(
                         canvas, left, top, right, bottom,
-                        waveX, bandW, mSweepBoost * alpha * 0.78f,
+                        waveX, bandW, mEffectBoost * alpha * 0.78f,
                         mPalette.dark, wave, mShaderMatrix, mWavePaint);
                 canvas.restoreToCount(saved);
             }

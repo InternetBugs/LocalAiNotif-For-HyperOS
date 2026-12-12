@@ -44,7 +44,6 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
     private static final class ModelRowHolder {
         final ModelCatalog.ModelSpec spec;
         final LinearLayout row;
-        final TextView summary;
         final TextView meta;
         final TextView actionBtn;
         final LinearLayout progressTray;
@@ -56,7 +55,6 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         ModelRowHolder(
                 ModelCatalog.ModelSpec spec,
                 LinearLayout row,
-                TextView summary,
                 TextView meta,
                 TextView actionBtn,
                 LinearLayout progressTray,
@@ -66,7 +64,6 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
                 TextView cancelLink) {
             this.spec = spec;
             this.row = row;
-            this.summary = summary;
             this.meta = meta;
             this.actionBtn = actionBtn;
             this.progressTray = progressTray;
@@ -249,7 +246,7 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         mCatalogCard = HyperSettingsUi.createGroupCard(this, mPalette, 0);
         content.addView(mCatalogCard);
         for (ModelCatalog.ModelSpec spec : ModelCatalog.PRESETS) {
-            mRowHolders.put(spec.id, buildModelRow(spec, false, false));
+            mRowHolders.put(spec.id, buildModelRow(spec));
         }
         buildLocalRows();
 
@@ -372,11 +369,11 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
                 && data.getData() != null) mManager.importLocalModel(data.getData());
     }
 
-    private ModelRowHolder buildModelRow(ModelCatalog.ModelSpec spec, boolean roundTop, boolean roundBottom) {
+    private ModelRowHolder buildModelRow(ModelCatalog.ModelSpec spec) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setBackground(HyperSettingsUi.createRowBackground(
-                this, mPalette, 18f, roundTop, roundBottom, true));
+                this, mPalette, 18f, false, false, true));
         row.setPadding(dp(16), dp(16), dp(16), dp(16));
         row.setClickable(true);
         row.setFocusable(true);
@@ -504,7 +501,7 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
         row.addView(tray, trayLp);
 
         return new ModelRowHolder(
-                spec, row, summaryView, metaView, actionBtn,
+                spec, row, metaView, actionBtn,
                 tray, progressBar, progressText, speedText, cancelLink);
     }
 
@@ -985,13 +982,8 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
     private void refreshConfigAndUi() {
         int generation = ++mInventoryGeneration;
         new Thread(() -> {
-            Bundle result = null;
             List<File> localModels = LocalModels.list(this);
-            try {
-                result = getContentResolver().call(HyperSettingsUi.PROVIDER, "get_config", null, null);
-            } catch (RuntimeException ignored) {
-            }
-            Bundle finalResult = result;
+            Bundle result = HyperSettingsUi.callGetConfig(this);
             Map<File, Long> sizes = new HashMap<>();
             for (File model : localModels) sizes.put(model, ModelCatalog.directorySizeBytes(model));
             File active = new File(result == null ? Config.DEFAULT_MODEL_PATH
@@ -1005,8 +997,8 @@ public final class ModelDownloadActivity extends Activity implements ModelDownlo
                 mLocalModels = localModels;
                 mModelSizes = sizes;
                 mAvailableBytes = available;
-                if (finalResult != null) {
-                    applyConfig(finalResult, false);
+                if (result != null) {
+                    applyConfig(result, false);
                 } else {
                     buildLocalRows();
                     renderAll();
